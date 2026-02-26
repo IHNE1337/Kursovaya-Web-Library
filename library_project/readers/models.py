@@ -9,7 +9,7 @@ class Reader(models.Model):
         ('external', 'Внешний читатель'),
     ]
     
-    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True, verbose_name='Пользователь')
+    user = models.OneToOneField(User, on_delete=models.CASCADE, verbose_name='Пользователь')
     last_name = models.CharField('Фамилия', max_length=50)
     first_name = models.CharField('Имя', max_length=50)
     middle_name = models.CharField('Отчество', max_length=50, blank=True)
@@ -42,11 +42,6 @@ class Reader(models.Model):
             return_date__isnull=True,
             due_date__lt=timezone.now().date()
         ).count()
-    
-    def total_debt(self):
-        from loans.models import Fine
-        fines = Fine.objects.filter(loan__reader=self, status='unpaid')
-        return sum(fine.remaining_amount() for fine in fines)
 
 
 class LibraryCard(models.Model):

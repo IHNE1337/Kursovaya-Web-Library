@@ -34,17 +34,17 @@ def home(request):
     week_loans = Loan.objects.filter(loan_date__gte=week_ago).count()
     week_returns = Loan.objects.filter(return_date__gte=week_ago).count()
     
-    # Популярные книги (топ-5)
+    # Популярные книги (топ-5) - ИСПРАВЛЕНО: bookcopy__loan вместо copies__loans
     popular_books = Book.objects.annotate(
         loan_count=Count('bookcopy__loan')
     ).order_by('-loan_count')[:5]
     
-    # Активные читатели (топ-5)
+    # Активные читатели (топ-5 по количеству выдач) - ИСПРАВЛЕНО: loan вместо loans
     active_readers = Reader.objects.annotate(
         loan_count=Count('loan')
     ).order_by('-loan_count')[:5]
     
-    # Должники (читатели с просрочками)
+    # Должники (читатели с просрочками) - ИСПРАВЛЕНО: loan__ вместо loans__
     debtors = Reader.objects.filter(
         loan__return_date__isnull=True,
         loan__due_date__lt=today
@@ -69,7 +69,7 @@ def home(request):
     )['total'] or 0
     
     paid_fines = Fine.objects.filter(status='paid').aggregate(
-        total=Sum('amount')
+        total=Sum('paid_amount')
     )['total'] or 0
     
     # График выдач за последние 7 дней
@@ -83,7 +83,15 @@ def home(request):
         loans_data.append(Loan.objects.filter(loan_date=date).count())
         returns_data.append(Loan.objects.filter(return_date=date).count())
     
-    # Формируем контекст
+    # Проверка, является ли текущий пользователь читателем
+    is_reader = False
+    unread_notifications = 0
+    
+    if request.user.is_authenticated and hasattr(request.user, 'reader'):
+        is_reader = True
+        reader = request.user.reader
+        unread_notifications = reader.notifications.filter(is_read=False).count()
+    
     context = {
         # Основные показатели
         'total_books': total_books,
@@ -115,6 +123,10 @@ def home(request):
         'days': json.dumps(days),
         'loans_data': json.dumps(loans_data),
         'returns_data': json.dumps(returns_data),
+        
+        # Для шаблона base.html
+        'is_reader': is_reader,
+        'unread_notifications': unread_notifications,
     }
     
     return render(request, 'core/home.html', context)

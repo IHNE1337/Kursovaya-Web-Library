@@ -3,11 +3,13 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q, Count, Avg
 from django.core.paginator import Paginator
+from core.decorators import reader_required, admin_required
 from .models import Book, BookCopy, Review
 from .forms import BookForm, BookCopyForm, ReviewForm
 
 def book_list(request):
-    """Список книг с поиском и фильтрацией"""
+    """Список книг - доступен всем"""
+    # ИСПРАВЛЕНО: review вместо reviews
     books = Book.objects.annotate(
         avg_rating=Avg('review__rating'),
         review_count=Count('review')
@@ -20,19 +22,13 @@ def book_list(request):
             Q(title__icontains=query) |
             Q(author__icontains=query) |
             Q(isbn__icontains=query) |
-            Q(genre__icontains=query) |
-            Q(publisher__icontains=query)
+            Q(genre__icontains=query)
         )
     
     # Фильтр по жанру
     genre = request.GET.get('genre')
     if genre:
         books = books.filter(genre=genre)
-    
-    # Фильтр по автору
-    author = request.GET.get('author')
-    if author:
-        books = books.filter(author__icontains=author)
     
     # Фильтр по наличию
     availability = request.GET.get('availability')
@@ -45,8 +41,6 @@ def book_list(request):
     sort = request.GET.get('sort', 'title')
     if sort == 'rating':
         books = books.order_by('-avg_rating')
-    elif sort == 'popular':
-        books = books.annotate(loan_count=Count('bookcopy__loan')).order_by('-loan_count')
     elif sort == 'new':
         books = books.order_by('-publication_year', '-created_at')
     else:
@@ -57,16 +51,13 @@ def book_list(request):
     page = request.GET.get('page')
     books_page = paginator.get_page(page)
     
-    # Получение списков для фильтров
+    # Жанры для фильтра
     genres = Book.objects.exclude(genre='').values_list('genre', flat=True).distinct().order_by()
-    authors = Book.objects.exclude(author='').values_list('author', flat=True).distinct().order_by()[:50]
     
     context = {
         'books': books_page,
         'genres': [g for g in genres if g],
-        'authors': authors,
         'current_genre': genre,
-        'current_author': author,
         'query': query,
         'sort': sort,
         'availability': availability,
@@ -76,14 +67,19 @@ def book_list(request):
 
 
 def book_detail(request, pk):
-    """Детальная страница книги"""
+    """Детальная информация о книге - доступна всем"""
     book = get_object_or_404(Book, pk=pk)
     
     # Доступные экземпляры
     available_copies = book.bookcopy_set.filter(status='available')
     
-    # Отзывы
+    # ИСПРАВЛЕНО: review_set вместо reviews
     reviews = book.review_set.all().select_related('reader')
+    
+    # Проверка, оставлял ли текущий читатель отзыв
+    user_review = None
+    if request.user.is_authenticated and hasattr(request.user, 'reader'):
+        user_review = book.review_set.filter(reader=request.user.reader).first()
     
     # Похожие книги
     similar_books = Book.objects.filter(
@@ -95,150 +91,22 @@ def book_detail(request, pk):
     context = {
         'book': book,
         'available_copies': available_copies,
+        'available_count': available_copies.count(),
         'reviews': reviews,
+        'user_review': user_review,
         'similar_books': similar_books,
         'avg_rating': book.get_average_rating(),
     }
     return render(request, 'books/book_detail.html', context)
 
 
-@login_required
-def book_create(request):
-    """Добавление новой книги"""
-    if request.method == 'POST':
-        form = BookForm(request.POST, request.FILES)
-        if form.is_valid():
-            book = form.save()
-            messages.success(request, f'Книга "{book.title}" успешно добавлена')
-            return redirect('books:book_detail', pk=book.pk)
-    else:
-        form = BookForm()
-    
-    return render(request, 'books/book_form.html', {
-        'form': form,
-        'title': 'Добавить книгу'
-    })
-
-
-@login_required
-def book_edit(request, pk):
-    """Редактирование книги"""
-    book = get_object_or_404(Book, pk=pk)
-    
-    if request.method == 'POST':
-        form = BookForm(request.POST, request.FILES, instance=book)
-        if form.is_valid():
-            book = form.save()
-            messages.success(request, 'Информация о книге обновлена')
-            return redirect('books:book_detail', pk=book.pk)
-    else:
-        form = BookForm(instance=book)
-    
-    return render(request, 'books/book_form.html', {
-        'form': form,
-        'title': f'Редактировать книгу: {book.title}',
-        'book': book
-    })
-
-
-@login_required
-def add_book_copy(request, book_pk):
-    """Добавление нового экземпляра книги"""
-    book = get_object_or_404(Book, pk=book_pk)
-    
-    if request.method == 'POST':
-        form = BookCopyForm(request.POST)
-        if form.is_valid():
-            copy = form.save(commit=False)
-            copy.book = book
-            copy.save()
-            
-            # Обновление количества доступных экземпляров
-            book.update_available_copies()
-            
-            messages.success(request, f'Экземпляр книги добавлен')
-            return redirect('books:book_detail', pk=book.pk)
-    else:
-        # Автоматическая генерация инвентарного номера
-        last_copy = book.bookcopy_set.order_by('-copy_id').first()
-        if last_copy:
-            last_num = int(last_copy.inventory_number.split('-')[-1])
-            new_num = last_num + 1
-        else:
-            new_num = 1
-        
-        initial = {
-            'inventory_number': f"INV-{book.pk:03d}-{new_num:03d}",
-            'barcode': f"{book.isbn}-{new_num:02d}" if book.isbn else '',
-        }
-        form = BookCopyForm(initial=initial)
-    
-    return render(request, 'books/book_copy_form.html', {
-        'form': form,
-        'book': book,
-        'title': f'Добавить экземпляр: {book.title}'
-    })
-
-
-@login_required
-def edit_book_copy(request, copy_pk):
-    """Редактирование экземпляра книги"""
-    copy = get_object_or_404(BookCopy, pk=copy_pk)
-    
-    if request.method == 'POST':
-        form = BookCopyForm(request.POST, instance=copy)
-        if form.is_valid():
-            copy = form.save()
-            # Обновление количества доступных экземпляров
-            copy.book.update_available_copies()
-            messages.success(request, 'Информация об экземпляре обновлена')
-            return redirect('books:book_detail', pk=copy.book.pk)
-    else:
-        form = BookCopyForm(instance=copy)
-    
-    return render(request, 'books/book_copy_form.html', {
-        'form': form,
-        'book': copy.book,
-        'copy': copy,
-        'title': f'Редактировать экземпляр'
-    })
-
-
-@login_required
-def delete_book_copy(request, copy_pk):
-    """Удаление (списание) экземпляра книги"""
-    copy = get_object_or_404(BookCopy, pk=copy_pk)
-    book = copy.book
-    
-    if copy.status == 'borrowed':
-        messages.error(request, 'Нельзя списать выданный экземпляр')
-        return redirect('books:book_detail', pk=book.pk)
-    
-    if request.method == 'POST':
-        copy.delete()
-        # Обновление количества доступных экземпляров
-        book.update_available_copies()
-        messages.success(request, 'Экземпляр списан')
-        return redirect('books:book_detail', pk=book.pk)
-    
-    return render(request, 'books/book_copy_confirm_delete.html', {
-        'copy': copy,
-        'book': book
-    })
-
-
-@login_required
+@reader_required
 def add_review(request, book_pk):
-    """Добавление отзыва"""
+    """Добавление отзыва - ТОЛЬКО ДЛЯ ЧИТАТЕЛЕЙ"""
     book = get_object_or_404(Book, pk=book_pk)
-    
-    if not hasattr(request.user, 'reader'):
-        messages.error(request, 'Только читатели могут оставлять отзывы')
-        return redirect('books:book_detail', pk=book.pk)
-    
     reader = request.user.reader
     
-    # Проверка, не оставлял ли уже отзыв
+    # ИСПРАВЛЕНО: review_set вместо reviews
     if book.review_set.filter(reader=reader).exists():
         messages.warning(request, 'Вы уже оставили отзыв на эту книгу')
         return redirect('books:book_detail', pk=book.pk)
@@ -262,12 +130,11 @@ def add_review(request, book_pk):
     })
 
 
-@login_required
+@reader_required
 def edit_review(request, review_pk):
-    """Редактирование отзыва"""
+    """Редактирование отзыва - ТОЛЬКО ДЛЯ ЧИТАТЕЛЕЙ"""
     review = get_object_or_404(Review, pk=review_pk)
     
-    # Проверка прав
     if review.reader.user != request.user:
         messages.error(request, 'Вы можете редактировать только свои отзывы')
         return redirect('books:book_detail', pk=review.book.pk)
@@ -289,23 +156,105 @@ def edit_review(request, review_pk):
     })
 
 
-@login_required
-def delete_review(request, review_pk):
-    """Удаление отзыва"""
-    review = get_object_or_404(Review, pk=review_pk)
-    book = review.book
-    
-    # Проверка прав
-    if review.reader.user != request.user and not request.user.is_staff:
-        messages.error(request, 'У вас нет прав на удаление этого отзыва')
-        return redirect('books:book_detail', pk=book.pk)
+@admin_required
+def book_create(request):
+    """Добавление новой книги - ТОЛЬКО ДЛЯ АДМИНА"""
+    if not request.user.is_staff:
+        messages.error(request, 'Недостаточно прав')
+        return redirect('books:book_list')
     
     if request.method == 'POST':
-        review.delete()
-        messages.success(request, 'Отзыв удален')
-        return redirect('books:book_detail', pk=book.pk)
+        form = BookForm(request.POST, request.FILES)
+        if form.is_valid():
+            book = form.save()
+            messages.success(request, f'Книга "{book.title}" добавлена')
+            return redirect('books:book_detail', pk=book.pk)
+    else:
+        form = BookForm()
     
-    return render(request, 'books/review_confirm_delete.html', {
-        'review': review,
+    return render(request, 'books/book_form.html', {
+        'form': form, 
+        'title': 'Добавить книгу'
+    })
+
+
+@admin_required
+def book_edit(request, pk):
+    """Редактирование книги - ТОЛЬКО ДЛЯ АДМИНА"""
+    book = get_object_or_404(Book, pk=pk)
+    
+    if request.method == 'POST':
+        form = BookForm(request.POST, request.FILES, instance=book)
+        if form.is_valid():
+            book = form.save()
+            messages.success(request, 'Информация о книге обновлена')
+            return redirect('books:book_detail', pk=book.pk)
+    else:
+        form = BookForm(instance=book)
+    
+    return render(request, 'books/book_form.html', {
+        'form': form,
+        'title': f'Редактировать книгу: {book.title}',
         'book': book
+    })
+
+
+@admin_required
+def add_book_copy(request, book_pk):
+    """Добавление экземпляра книги - ТОЛЬКО ДЛЯ АДМИНА"""
+    book = get_object_or_404(Book, pk=book_pk)
+    
+    if request.method == 'POST':
+        form = BookCopyForm(request.POST)
+        if form.is_valid():
+            copy = form.save(commit=False)
+            copy.book = book
+            copy.save()
+            book.update_available_copies()
+            messages.success(request, f'Экземпляр добавлен')
+            return redirect('books:book_detail', pk=book.pk)
+    else:
+        # Автоматическая генерация инвентарного номера
+        last_copy = book.bookcopy_set.order_by('-id').first()
+        last_num = 0
+        if last_copy and last_copy.inventory_number:
+            try:
+                last_num = int(last_copy.inventory_number.split('-')[-1])
+            except:
+                last_num = 0
+        new_num = last_num + 1
+        
+        initial = {
+            'inventory_number': f"INV-{book.pk:03d}-{new_num:03d}",
+            'barcode': f"{book.isbn}-{new_num:02d}" if book.isbn else '',
+        }
+        form = BookCopyForm(initial=initial)
+    
+    return render(request, 'books/book_copy_form.html', {
+        'form': form, 
+        'book': book,
+        'title': f'Добавить экземпляр: {book.title}'
+    })
+
+
+@admin_required
+def edit_book_copy(request, copy_pk):
+    """Редактирование экземпляра книги - ТОЛЬКО ДЛЯ АДМИНА"""
+    copy = get_object_or_404(BookCopy, pk=copy_pk)
+    
+    if request.method == 'POST':
+        form = BookCopyForm(request.POST, instance=copy)
+        if form.is_valid():
+            copy = form.save()
+            copy.book.update_available_copies()
+            messages.success(request, 'Информация об экземпляре обновлена')
+            return redirect('books:book_detail', pk=copy.book.pk)
+    else:
+        form = BookCopyForm(instance=copy)
+    
+    return render(request, 'books/book_copy_form.html', {
+        'form': form,
+        'book': copy.book,
+        'copy': copy,
+        'title': f'Редактировать экземпляр'
     })
