@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Отчеты{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4">Отчеты</h1>
+    
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Отчеты по книгам</h5>
+                </div>
+                <div class="card-body">
+                    <p>Список всех книг с информацией об авторах, жанрах и количестве экземпляров.</p>
+                    <div class="btn-group">
+                        <a href="{% url 'reports:books_excel' %}" class="btn btn-success">
+                            <i class="fas fa-file-excel me-2"></i>Excel
+                        </a>
+                        <a href="{% url 'reports:books_pdf' %}" class="btn btn-danger">
+                            <i class="fas fa-file-pdf me-2"></i>PDF
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Отчеты по читателям</h5>
+                </div>
+                <div class="card-body">
+                    <p>Список всех читателей с контактной информацией и статистикой выдач.</p>
+                    <div class="btn-group">
+                        <a href="{% url 'reports:readers_excel' %}" class="btn btn-success">
+                            <i class="fas fa-file-excel me-2"></i>Excel
+                        </a>
+                        <a href="{% url 'reports:readers_pdf' %}" class="btn btn-danger">
+                            <i class="fas fa-file-pdf me-2"></i>PDF
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Отчеты по выдачам</h5>
+                </div>
+                <div class="card-body">
+                    <p>История всех выдач книг с информацией о читателях и сроках.</p>
+                    <div class="btn-group">
+                        <a href="{% url 'reports:loans_excel' %}" class="btn btn-success">
+                            <i class="fas fa-file-excel me-2"></i>Excel
+                        </a>
+                        <a href="{% url 'reports:loans_pdf' %}" class="btn btn-danger">
+                            <i class="fas fa-file-pdf me-2"></i>PDF
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Отчеты по штрафам</h5>
+                </div>
+                <div class="card-body">
+                    <p>Список всех штрафов с информацией о должниках и суммах.</p>
+                    <div class="btn-group">
+                        <a href="{% url 'reports:fines_excel' %}" class="btn btn-success">
+                            <i class="fas fa-file-excel me-2"></i>Excel
+                        </a>
+                        <a href="#" class="btn btn-danger disabled">
+                            <i class="fas fa-file-pdf me-2"></i>PDF
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Статистика</h5>
+                </div>
+                <div class="card-body">
+                    <p>Общая статистика работы библиотеки: книги, читатели, выдачи, штрафы.</p>
+                    <div class="btn-group">
+                        <a href="{% url 'reports:statistics_excel' %}" class="btn btn-success">
+                            <i class="fas fa-file-excel me-2"></i>Excel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

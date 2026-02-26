@@ -1,0 +1,462 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Личный кабинет - {{ reader.get_full_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .loan-card {
+        transition: transform 0.3s;
+        border: none;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+    .loan-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    .loan-card.overdue {
+        border-left: 4px solid #dc3545;
+    }
+    .loan-card.warning {
+        border-left: 4px solid #ffc107;
+    }
+    .loan-card.normal {
+        border-left: 4px solid #28a745;
+    }
+    .stat-circle {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin: 0 auto 10px;
+    }
+    .stat-circle.primary {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+    }
+    .stat-circle.success {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+    }
+    .stat-circle.warning {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        color: white;
+    }
+    .stat-circle.danger {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        color: white;
+    }
+    .book-cover {
+        width: 50px;
+        height: 70px;
+        object-fit: cover;
+        border-radius: 5px;
+    }
+    .book-cover-placeholder {
+        width: 50px;
+        height: 70px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Заголовок и приветствие -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <i class="fas fa-user-circle fa-4x text-primary"></i>
+                        </div>
+                        <div>
+                            <h2 class="mb-1">{{ reader.get_full_name }}</h2>
+                            <p class="text-muted mb-0">
+                                <i class="fas fa-envelope me-2"></i>{{ reader.email }}
+                                <span class="mx-2">|</span>
+                                <i class="fas fa-phone me-2"></i>{{ reader.phone|default:"Не указан" }}
+                            </p>
+                            <p class="text-muted mb-0 mt-1">
+                                <span class="badge bg-info">{{ reader.get_category_display }}</span>
+                                <span class="mx-2">|</span>
+                                <i class="fas fa-calendar-alt me-2"></i>Читатель с: {{ reader.registration_date|date:"d.m.Y" }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="stat-circle primary">
+                        {{ total_loans }}
+                    </div>
+                    <h6>Всего выдач</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="stat-circle success">
+                        {{ active_count }}
+                    </div>
+                    <h6>Активных выдач</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="stat-circle warning">
+                        {{ returned_count }}
+                    </div>
+                    <h6>Возвращено</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="stat-circle danger">
+                        {{ overdue_count }}
+                    </div>
+                    <h6>Просрочено</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Информация о читательском билете -->
+    {% if has_library_card %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-id-card me-2"></i>Читательский билет
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <p><strong>Номер билета:</strong> {{ reader.library_card.card_number }}</p>
+                        </div>
+                        <div class="col-md-4">
+                            <p><strong>Дата выдачи:</strong> {{ reader.library_card.issue_date|date:"d.m.Y" }}</p>
+                        </div>
+                        <div class="col-md-4">
+                            <p>
+                                <strong>Срок действия:</strong> 
+                                {{ reader.library_card.expiry_date|date:"d.m.Y" }}
+                                {% if reader.library_card.is_valid %}
+                                    <span class="badge bg-success">Действителен</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Истек</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Текущие выдачи -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-book-open me-2"></i>Мои книги
+                </div>
+                <div class="card-body">
+                    {% if current_loans %}
+                        <div class="row">
+                            {% for loan in current_loans %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="loan-card card 
+                                        {% if loan.due_date < now %}overdue
+                                        {% elif loan.due_date <= now|date:'Y-m-d'|add:'3 days' %}warning
+                                        {% else %}normal{% endif %}">
+                                        <div class="card-body">
+                                            <div class="d-flex">
+                                                <div class="me-3">
+                                                    {% if loan.copy.book.cover_image %}
+                                                        <img src="{{ loan.copy.book.cover_image.url }}" class="book-cover" alt="{{ loan.copy.book.title }}">
+                                                    {% else %}
+                                                        <div class="book-cover-placeholder">
+                                                            <i class="fas fa-book"></i>
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="flex-grow-1">
+                                                    <h5 class="card-title">{{ loan.copy.book.title }}</h5>
+                                                    <p class="card-text">
+                                                        <small class="text-muted">{{ loan.copy.book.author }}</small>
+                                                    </p>
+                                                    <div class="row mt-2">
+                                                        <div class="col-6">
+                                                            <small>Выдана:</small>
+                                                            <br>
+                                                            <strong>{{ loan.loan_date|date:"d.m.Y" }}</strong>
+                                                        </div>
+                                                        <div class="col-6">
+                                                            <small>Срок возврата:</small>
+                                                            <br>
+                                                            <strong class="{% if loan.due_date < now %}text-danger{% endif %}">
+                                                                {{ loan.due_date|date:"d.m.Y" }}
+                                                            </strong>
+                                                        </div>
+                                                    </div>
+                                                    {% if loan.due_date < now %}
+                                                        <div class="mt-2">
+                                                            <span class="badge bg-danger">
+                                                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                                                Просрочка {{ loan.days_overdue }} дн.
+                                                            </span>
+                                                        </div>
+                                                    {% elif loan.due_date <= now|date:'Y-m-d'|add:'3 days' %}
+                                                        <div class="mt-2">
+                                                            <span class="badge bg-warning text-dark">
+                                                                <i class="fas fa-clock me-1"></i>
+                                                                Скоро возврат
+                                                            </span>
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            {% if loan.due_date >= now %}
+                                                <div class="mt-3 text-end">
+                                                    <a href="{% url 'readers:extend_loan' loan.id %}" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-clock me-1"></i>Продлить
+                                                    </a>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center mb-0">У вас нет активных выдач</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Штрафы -->
+    {% if unpaid_fines %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Неоплаченные штрафы
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Книга</th>
+                                    <th>Причина</th>
+                                    <th>Сумма</th>
+                                    <th>Оплачено</th>
+                                    <th>Остаток</th>
+                                    <th>Дата</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for fine in unpaid_fines %}
+                                <tr>
+                                    <td>{{ fine.loan.copy.book.title }}</td>
+                                    <td>{{ fine.get_reason_display }}</td>
+                                    <td>{{ fine.amount }} ₽</td>
+                                    <td>{{ fine.paid_amount }} ₽</td>
+                                    <td class="text-danger"><strong>{{ fine.remaining_amount }} ₽</strong></td>
+                                    <td>{{ fine.issue_date|date:"d.m.Y" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" class="text-end"><strong>Итого:</strong></td>
+                                    <td class="text-danger"><strong>{{ total_debt }} ₽</strong></td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- История выдач -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-history me-2"></i>История выдач
+                </div>
+                <div class="card-body">
+                    {% if loan_history %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Книга</th>
+                                        <th>Автор</th>
+                                        <th>Дата выдачи</th>
+                                        <th>Дата возврата</th>
+                                        <th>Статус</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for loan in loan_history %}
+                                    <tr>
+                                        <td>{{ loan.copy.book.title }}</td>
+                                        <td>{{ loan.copy.book.author }}</td>
+                                        <td>{{ loan.loan_date|date:"d.m.Y" }}</td>
+                                        <td>{{ loan.return_date|date:"d.m.Y" }}</td>
+                                        <td>
+                                            {% if loan.return_date > loan.due_date %}
+                                                <span class="badge bg-warning text-dark">С просрочкой</span>
+                                            {% else %}
+                                                <span class="badge bg-success">Вовремя</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center mb-0">Нет истории выдач</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Рекомендуемые книги -->
+    {% if recommended_books %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-star me-2 text-warning"></i>Рекомендуем вам
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for book in recommended_books %}
+                        <div class="col-md-4 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <div class="d-flex">
+                                        <div class="me-3">
+                                            {% if book.cover_image %}
+                                                <img src="{{ book.cover_image.url }}" style="width: 50px; height: 70px; object-fit: cover; border-radius: 5px;">
+                                            {% else %}
+                                                <div style="width: 50px; height: 70px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 5px; display: flex; align-items: center; justify-content: center; color: white;">
+                                                    <i class="fas fa-book"></i>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                        <div>
+                                            <h6 class="card-title">{{ book.title|truncatechars:30 }}</h6>
+                                            <p class="card-text"><small class="text-muted">{{ book.author|truncatechars:20 }}</small></p>
+                                            <a href="{% url 'books:book_detail' book.id %}" class="btn btn-sm btn-outline-primary">Подробнее</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Отзывы читателя -->
+    {% if reader_reviews %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-comment me-2"></i>Мои отзывы
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Книга</th>
+                                    <th>Оценка</th>
+                                    <th>Отзыв</th>
+                                    <th>Дата</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for review in reader_reviews %}
+                                <tr>
+                                    <td>{{ review.book.title }}</td>
+                                    <td>
+                                        {% for i in "12345"|make_list %}
+                                            {% if forloop.counter <= review.rating %}
+                                                <i class="fas fa-star text-warning"></i>
+                                            {% else %}
+                                                <i class="far fa-star text-warning"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td>{{ review.comment|truncatechars:50 }}</td>
+                                    <td>{{ review.review_date|date:"d.m.Y" }}</td>
+                                    <td>
+                                        <a href="{% url 'books:edit_review' review.id %}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Подсветка просроченных и скорых возвратов
+document.addEventListener('DOMContentLoaded', function() {
+    // Можно добавить дополнительную логику на JavaScript
+});
+</script>
+{% endblock %}

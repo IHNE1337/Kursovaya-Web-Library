@@ -1,0 +1,447 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Список читателей{% endblock %}
+
+{% block extra_css %}
+<style>
+    .readers-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem 0;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    }
+    .search-section {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        border: 1px solid rgba(0,0,0,0.05);
+    }
+    .reader-card {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+        border: 1px solid rgba(0,0,0,0.05);
+        position: relative;
+        overflow: hidden;
+    }
+    .reader-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+    }
+    .reader-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+    .reader-avatar {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin-right: 1rem;
+    }
+    .reader-avatar i {
+        font-size: 2rem;
+    }
+    .reader-info {
+        flex: 1;
+    }
+    .reader-name {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.3rem;
+    }
+    .reader-details {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+    .reader-details i {
+        width: 20px;
+        color: #667eea;
+    }
+    .reader-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.8rem;
+        display: inline-flex;
+        align-items: center;
+    }
+    .badge-student {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+    }
+    .badge-teacher {
+        background: linear-gradient(135deg, #f093fb, #f5576c);
+        color: white;
+    }
+    .badge-external {
+        background: linear-gradient(135deg, #4facfe, #00f2fe);
+        color: white;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.2rem;
+        text-align: center;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        transition: transform 0.3s;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+    }
+    .stat-icon i {
+        font-size: 1.5rem;
+        color: white;
+    }
+    .stat-number {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #2c3e50;
+        line-height: 1.2;
+    }
+    .stat-label {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .filter-badge {
+        cursor: pointer;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        background: #f8f9fa;
+        color: #2c3e50;
+        transition: all 0.3s;
+        border: 1px solid #dee2e6;
+    }
+    .filter-badge:hover {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+    }
+    .filter-badge.active {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+    }
+    .pagination {
+        margin-top: 2rem;
+        justify-content: center;
+    }
+    .page-link {
+        border: none;
+        margin: 0 3px;
+        border-radius: 10px;
+        color: #2c3e50;
+        transition: all 0.3s;
+        padding: 0.5rem 1rem;
+    }
+    .page-link:hover {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        transform: translateY(-2px);
+    }
+    .page-item.active .page-link {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        background: #f8f9fa;
+        border-radius: 15px;
+    }
+    .empty-state i {
+        font-size: 4rem;
+        color: #667eea;
+        opacity: 0.5;
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Заголовок -->
+<div class="readers-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-5 mb-2">
+                    <i class="fas fa-users me-3"></i>Читатели библиотеки
+                </h1>
+                <p class="lead mb-0">Управление читателями и просмотр информации</p>
+            </div>
+            <div class="col-md-4 text-end">
+                {% if user.is_staff %}
+                <a href="{% url 'readers:reader_create' %}" class="btn btn-light btn-lg">
+                    <i class="fas fa-plus me-2"></i>Добавить читателя
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-number">{{ readers|length }}</div>
+                <div class="stat-label">Всего читателей</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb, #f5576c);">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <div class="stat-number">{{ student_count }}</div>
+                <div class="stat-label">Студентов</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe, #00f2fe);">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                </div>
+                <div class="stat-number">{{ teacher_count }}</div>
+                <div class="stat-label">Преподавателей</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #fa709a, #fee140);">
+                    <i class="fas fa-external-link-alt"></i>
+                </div>
+                <div class="stat-number">{{ external_count }}</div>
+                <div class="stat-label">Внешних</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Поиск и фильтры -->
+    <div class="search-section">
+        <div class="row">
+            <div class="col-md-6">
+                <form method="get" class="d-flex">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" 
+                               class="form-control border-start-0" 
+                               name="q" 
+                               value="{{ query }}"
+                               placeholder="Поиск по фамилии, имени, email..."
+                               style="border-left: none;">
+                        <button type="submit" class="btn btn-primary">
+                            Найти
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex gap-2 justify-content-end">
+                    <span class="filter-badge {% if not category %}active{% endif %}" onclick="filterCategory('')">
+                        Все
+                    </span>
+                    <span class="filter-badge {% if category == 'student' %}active{% endif %}" onclick="filterCategory('student')">
+                        Студенты
+                    </span>
+                    <span class="filter-badge {% if category == 'teacher' %}active{% endif %}" onclick="filterCategory('teacher')">
+                        Преподаватели
+                    </span>
+                    <span class="filter-badge {% if category == 'external' %}active{% endif %}" onclick="filterCategory('external')">
+                        Внешние
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Список читателей -->
+    {% if readers %}
+        {% for reader in readers %}
+        <div class="reader-card">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center">
+                        <div class="reader-avatar">
+                            <i class="fas fa-user-graduate"></i>
+                        </div>
+                        <div class="reader-info">
+                            <div class="reader-name">
+                                <a href="{% url 'readers:reader_detail' reader.id %}" class="text-decoration-none text-dark">
+                                    {{ reader.get_full_name }}
+                                </a>
+                            </div>
+                            <div class="reader-details">
+                                <div><i class="fas fa-envelope me-2"></i>{{ reader.email }}</div>
+                                <div><i class="fas fa-phone me-2"></i>{{ reader.phone|default:"Телефон не указан" }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-calendar-alt text-muted me-2"></i>
+                        <small class="text-muted">С {{ reader.registration_date|date:"d.m.Y" }}</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            {% if reader.category == 'student' %}
+                                <span class="reader-badge badge-student">
+                                    <i class="fas fa-graduation-cap me-1"></i>Студент
+                                </span>
+                            {% elif reader.category == 'teacher' %}
+                                <span class="reader-badge badge-teacher">
+                                    <i class="fas fa-chalkboard-teacher me-1"></i>Преподаватель
+                                </span>
+                            {% else %}
+                                <span class="reader-badge badge-external">
+                                    <i class="fas fa-external-link-alt me-1"></i>Внешний
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <a href="{% url 'readers:reader_detail' reader.id %}" 
+                               class="btn btn-outline-primary btn-sm" 
+                               title="Просмотр">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            {% if user.is_staff %}
+                            <a href="{% url 'readers:reader_edit' reader.id %}" 
+                               class="btn btn-outline-secondary btn-sm" 
+                               title="Редактировать">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Дополнительная информация при наведении -->
+            <div class="row mt-2">
+                <div class="col-12">
+                    <small class="text-muted">
+                        <i class="fas fa-id-card me-1"></i>Билет: {{ reader.library_card.card_number|default:"Не оформлен" }}
+                        {% if reader.active_loans_count > 0 %}
+                            <span class="ms-3 text-primary">
+                                <i class="fas fa-book-open me-1"></i>Активных выдач: {{ reader.active_loans_count }}
+                            </span>
+                        {% endif %}
+                        {% if reader.overdue_loans_count > 0 %}
+                            <span class="ms-3 text-danger">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Просрочек: {{ reader.overdue_loans_count }}
+                            </span>
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-users"></i>
+            <h4>Читатели не найдены</h4>
+            <p class="text-muted">Попробуйте изменить параметры поиска или добавить нового читателя.</p>
+            {% if user.is_staff %}
+            <a href="{% url 'readers:reader_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Добавить первого читателя
+            </a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <!-- Пагинация -->
+    {% if readers.has_other_pages %}
+    <nav aria-label="Page navigation">
+        <ul class="pagination">
+            {% if readers.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ readers.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category }}{% endif %}">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+
+            {% for i in readers.paginator.page_range %}
+                {% if readers.number == i %}
+                <li class="page-item active">
+                    <span class="page-link">{{ i }}</span>
+                </li>
+                {% elif i > readers.number|add:'-3' and i < readers.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ i }}{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category }}{% endif %}">{{ i }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if readers.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ readers.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category }}{% endif %}">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<script>
+function filterCategory(category) {
+    const url = new URL(window.location.href);
+    if (category) {
+        url.searchParams.set('category', category);
+    } else {
+        url.searchParams.delete('category');
+    }
+    url.searchParams.set('page', '1');
+    window.location.href = url.toString();
+}
+
+document.querySelectorAll('.filter-badge').forEach(badge => {
+    badge.addEventListener('click', function() {
+        document.querySelectorAll('.filter-badge').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+    });
+});
+</script>
+{% endblock %}

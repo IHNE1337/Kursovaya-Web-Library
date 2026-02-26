@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Продление срока{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6 offset-md-3">
+            <div class="card">
+                <div class="card-header bg-warning text-white">
+                    <h4 class="mb-0">Продление срока возврата</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <p><strong>Читатель:</strong> {{ loan.reader.get_full_name }}</p>
+                        <p><strong>Книга:</strong> {{ loan.copy.book.title }}</p>
+                        <p><strong>Текущий срок:</strong> {{ loan.due_date|date:"d.m.Y" }}</p>
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="new_due_date" class="form-label">Новый срок возврата</label>
+                            <input type="date" class="form-control" id="new_due_date" name="new_due_date" 
+                                   min="{{ now|date:'Y-m-d' }}" max="{{ max_due_date|date:'Y-m-d' }}">
+                            <small class="text-muted">Максимальный срок: {{ max_due_date|date:"d.m.Y" }}</small>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'loans:loan_detail' loan.id %}" class="btn btn-secondary">Отмена</a>
+                            <button type="submit" class="btn btn-warning">Продлить</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

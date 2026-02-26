@@ -1,0 +1,381 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Оформление выдачи книги{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    .search-section {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid #e9ecef;
+    }
+    .search-section h5 {
+        color: #2c3e50;
+        margin-bottom: 1rem;
+        font-weight: 600;
+    }
+    .search-result-item {
+        padding: 0.75rem;
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+        transition: all 0.3s;
+        background: white;
+    }
+    .search-result-item:hover {
+        background: #e9ecef;
+        transform: translateX(5px);
+    }
+    .search-result-item.selected {
+        background: #e3f2fd;
+        border-color: #2196f3;
+    }
+    .search-result-item .badge {
+        font-size: 0.8rem;
+    }
+    .selected-info {
+        background: #e8f5e9;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-top: 1rem;
+        border-left: 4px solid #28a745;
+    }
+    .info-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 1rem;
+    }
+    .info-icon i {
+        color: white;
+        font-size: 1.2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="form-container">
+        <!-- Заголовок -->
+        <div class="d-flex align-items-center mb-4">
+            <div class="info-icon">
+                <i class="fas fa-hand-holding-heart"></i>
+            </div>
+            <h2 class="mb-0">Оформление выдачи книги</h2>
+        </div>
+
+        <form method="post" id="loanForm">
+            {% csrf_token %}
+
+            <!-- Шаг 1: Поиск читателя -->
+            <div class="search-section">
+                <h5>
+                    <i class="fas fa-user me-2 text-primary"></i>
+                    Шаг 1: Выберите читателя
+                </h5>
+                
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" 
+                               class="form-control" 
+                               id="readerSearch" 
+                               placeholder="Введите фамилию, имя, email или номер карты..."
+                               autocomplete="off">
+                    </div>
+                </div>
+
+                <div id="readerResults" class="mb-3"></div>
+
+                <!-- Выбранный читатель -->
+                <div id="selectedReaderInfo" class="selected-info" style="display: none;">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-check-circle text-success fa-2x me-3"></i>
+                        <div>
+                            <strong id="selectedReaderName"></strong>
+                            <br>
+                            <small id="selectedReaderDetails" class="text-muted"></small>
+                        </div>
+                    </div>
+                </div>
+                <input type="hidden" name="reader_id" id="reader_id" required>
+            </div>
+
+            <!-- Шаг 2: Поиск книги -->
+            <div class="search-section">
+                <h5>
+                    <i class="fas fa-book me-2 text-success"></i>
+                    Шаг 2: Выберите книгу и экземпляр
+                </h5>
+                
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" 
+                               class="form-control" 
+                               id="bookSearch" 
+                               placeholder="Введите название, автора или ISBN..."
+                               autocomplete="off">
+                    </div>
+                </div>
+
+                <div id="bookResults" class="mb-3"></div>
+                <div id="copyResults"></div>
+
+                <!-- Выбранный экземпляр -->
+                <div id="selectedCopyInfo" class="selected-info" style="display: none;">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-check-circle text-success fa-2x me-3"></i>
+                        <div>
+                            <strong id="selectedCopyTitle"></strong>
+                            <br>
+                            <small id="selectedCopyDetails" class="text-muted"></small>
+                        </div>
+                    </div>
+                </div>
+                <input type="hidden" name="copy_id" id="copy_id" required>
+            </div>
+
+            <!-- Шаг 3: Срок возврата -->
+            <div class="search-section">
+                <h5>
+                    <i class="fas fa-calendar-alt me-2 text-warning"></i>
+                    Шаг 3: Укажите срок возврата
+                </h5>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label">Дата возврата</label>
+                        <input type="date" 
+                               class="form-control" 
+                               name="due_date" 
+                               id="due_date"
+                               value="{{ default_due_date|date:'Y-m-d' }}"
+                               min="{{ default_due_date|date:'Y-m-d' }}">
+                        <small class="text-muted">По умолчанию: 14 дней</small>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Категория читателя</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="readerCategory" 
+                               readonly
+                               value="Студент (14 дней)">
+                        <small class="text-muted">Срок зависит от категории</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Кнопки -->
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{% url 'loans:loan_list' %}" class="btn btn-secondary btn-lg">
+                    <i class="fas fa-times me-2"></i>Отмена
+                </a>
+                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn" disabled>
+                    <i class="fas fa-check me-2"></i>Оформить выдачу
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ========== ВСТАВЬТЕ ВЕСЬ JAVASCRIPT КОД ЗДЕСЬ ========== -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let searchTimeout;
+
+    // Поиск читателя
+    document.getElementById('readerSearch').addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const query = this.value;
+        
+        if (query.length < 2) {
+            document.getElementById('readerResults').innerHTML = '';
+            return;
+        }
+
+        searchTimeout = setTimeout(() => {
+            fetch(`/loans/find-reader/?q=${encodeURIComponent(query)}`)
+                .then(response => response.text())
+                .then(html => {
+                    document.getElementById('readerResults').innerHTML = html;
+                    attachReaderClickHandlers();
+                });
+        }, 300);
+    });
+
+    // Поиск книги
+    document.getElementById('bookSearch').addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const query = this.value;
+        
+        if (query.length < 2) {
+            document.getElementById('bookResults').innerHTML = '';
+            return;
+        }
+
+        searchTimeout = setTimeout(() => {
+            fetch(`/loans/find-book/?q=${encodeURIComponent(query)}`)
+                .then(response => response.text())
+                .then(html => {
+                    document.getElementById('bookResults').innerHTML = html;
+                    attachBookClickHandlers();
+                });
+        }, 300);
+    });
+
+    // Обработчики для читателей
+    function attachReaderClickHandlers() {
+        document.querySelectorAll('#readerResults .search-result-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const readerId = this.dataset.readerId;
+                const readerName = this.dataset.readerName;
+                const readerCategory = this.dataset.readerCategory;
+                const readerEmail = this.dataset.readerEmail;
+                const readerCard = this.dataset.readerCard;
+                
+                selectReader(readerId, readerName, readerCategory, readerEmail, readerCard);
+            });
+        });
+    }
+
+    // Обработчики для книг
+    function attachBookClickHandlers() {
+        document.querySelectorAll('#bookResults .search-result-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const bookId = this.dataset.bookId;
+                const bookTitle = this.dataset.bookTitle;
+                const bookAuthor = this.dataset.bookAuthor;
+                const bookIsbn = this.dataset.bookIsbn;
+                
+                selectBook(bookId, bookTitle, bookAuthor, bookIsbn);
+            });
+        });
+    }
+
+    // Обработчики для экземпляров
+    function attachCopyClickHandlers() {
+        document.querySelectorAll('#copyResults .search-result-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const copyId = this.dataset.copyId;
+                const copyInventory = this.dataset.copyInventory;
+                const copyLocation = this.dataset.copyLocation;
+                const copyBarcode = this.dataset.copyBarcode;
+                
+                selectCopy(copyId, copyInventory, copyLocation, copyBarcode);
+            });
+        });
+    }
+
+    // Выбор читателя
+    function selectReader(id, name, category, email, card) {
+        console.log('Выбран читатель ID:', id);
+        document.getElementById('reader_id').value = id;
+        document.getElementById('selectedReaderName').textContent = name;
+        
+        let categoryText = '';
+        let days = 14;
+        
+        if (category === 'teacher') {
+            categoryText = 'Преподаватель (30 дней)';
+            days = 30;
+        } else if (category === 'student') {
+            categoryText = 'Студент (14 дней)';
+            days = 14;
+        } else {
+            categoryText = 'Внешний читатель (7 дней)';
+            days = 7;
+        }
+        
+        document.getElementById('readerCategory').value = categoryText;
+        document.getElementById('selectedReaderDetails').innerHTML = 
+            `${email}<br>Карта: ${card}`;
+        document.getElementById('selectedReaderInfo').style.display = 'block';
+        document.getElementById('readerResults').innerHTML = '';
+        document.getElementById('readerSearch').value = name;
+        
+        updateDueDate(days);
+        checkFormComplete();
+    }
+
+    // Выбор книги
+    function selectBook(id, title, author, isbn) {
+        document.getElementById('bookSearch').value = title;
+        document.getElementById('bookResults').innerHTML = '';
+        
+        // Загружаем доступные экземпляры
+        fetch(`/loans/book/${id}/copies/`)
+            .then(response => response.text())
+            .then(html => {
+                document.getElementById('copyResults').innerHTML = html;
+                attachCopyClickHandlers();
+            });
+    }
+
+    // Выбор экземпляра
+    function selectCopy(id, inventory, location, barcode) {
+        console.log('Выбран экземпляр ID:', id);
+        document.getElementById('copy_id').value = id;
+        document.getElementById('selectedCopyTitle').textContent = `Инв. №${inventory}`;
+        document.getElementById('selectedCopyDetails').innerHTML = 
+            `${location}<br>Штрих-код: ${barcode}`;
+        document.getElementById('selectedCopyInfo').style.display = 'block';
+        document.getElementById('copyResults').innerHTML = '';
+        
+        checkFormComplete();
+    }
+
+    // Обновление даты возврата
+    function updateDueDate(days) {
+        const dueDateInput = document.getElementById('due_date');
+        const today = new Date();
+        const dueDate = new Date(today);
+        dueDate.setDate(today.getDate() + days);
+        
+        const year = dueDate.getFullYear();
+        const month = String(dueDate.getMonth() + 1).padStart(2, '0');
+        const day = String(dueDate.getDate()).padStart(2, '0');
+        
+        dueDateInput.value = `${year}-${month}-${day}`;
+        dueDateInput.min = dueDateInput.value;
+    }
+
+    // Проверка заполнения формы
+    function checkFormComplete() {
+        const readerId = document.getElementById('reader_id').value;
+        const copyId = document.getElementById('copy_id').value;
+        const submitBtn = document.getElementById('submitBtn');
+        
+        console.log('Проверка - reader_id:', readerId, 'copy_id:', copyId);
+        
+        if (readerId && copyId) {
+            submitBtn.disabled = false;
+            console.log('Кнопка активирована');
+        } else {
+            submitBtn.disabled = true;
+            console.log('Кнопка деактивирована');
+        }
+    }
+
+    attachReaderClickHandlers();
+    attachBookClickHandlers();
+});
+</script>
+
+{% endblock %}

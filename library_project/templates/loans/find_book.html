@@ -1,0 +1,28 @@
+{% if books %}
+    {% for book in books %}
+    <div class="search-result-item"
+         data-book-id="{{ book.id }}"
+         data-book-title="{{ book.title }}"
+         data-book-author="{{ book.author }}"
+         data-book-isbn="{{ book.isbn }}"
+         data-book-copies="{{ book.available_copies_count }}">  <!-- ИСПРАВЛЕНО -->
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <strong>{{ book.title }}</strong>
+                <br>
+                <small class="text-muted">{{ book.author }}</small>
+            </div>
+            <span class="badge bg-success">Доступно: {{ book.available_copies_count }}</span>  <!-- ИСПРАВЛЕНО -->
+        </div>
+        <div class="mt-1">
+            <small class="text-muted">
+                <i class="fas fa-barcode me-1"></i>{{ book.isbn }}
+            </small>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle me-2"></i>Книги не найдены
+    </div>
+{% endif %}

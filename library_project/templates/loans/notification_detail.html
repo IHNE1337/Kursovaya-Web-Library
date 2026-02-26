@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ notification.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'loans:notification_list' %}">Уведомления</a></li>
+            <li class="breadcrumb-item active">{{ notification.title|truncatechars:30 }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            {% if notification.notification_type == 'overdue' %}
+                                <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                            {% elif notification.notification_type == 'due_soon' %}
+                                <i class="fas fa-clock text-warning me-2"></i>
+                            {% elif notification.notification_type == 'fine' %}
+                                <i class="fas fa-ruble-sign text-danger me-2"></i>
+                            {% else %}
+                                <i class="fas fa-info-circle text-info me-2"></i>
+                            {% endif %}
+                            {{ notification.title }}
+                        </h4>
+                        <span class="badge bg-secondary">{{ notification.get_notification_type_display }}</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <p class="lead" style="white-space: pre-line;">{{ notification.message }}</p>
+                    </div>
+                    
+                    {% if notification.related_loan %}
+                    <div class="alert alert-info">
+                        <strong>Связанная выдача:</strong><br>
+                        Книга: {{ notification.related_loan.copy.book.title }}<br>
+                        Дата выдачи: {{ notification.related_loan.loan_date|date:"d.m.Y" }}<br>
+                        Срок возврата: {{ notification.related_loan.due_date|date:"d.m.Y" }}
+                    </div>
+                    {% endif %}
+                    
+                    {% if notification.related_fine %}
+                    <div class="alert alert-warning">
+                        <strong>Связанный штраф:</strong><br>
+                        Сумма: {{ notification.related_fine.amount }} руб.<br>
+                        Оплачено: {{ notification.related_fine.paid_amount }} руб.<br>
+                        Остаток: {{ notification.related_fine.remaining_amount }} руб.
+                    </div>
+                    {% endif %}
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            Получено: {{ notification.created_at|date:"d.m.Y H:i" }}
+                        </small>
+                        <div>
+                            <a href="{% url 'loans:notification_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Назад
+                            </a>
+                            <form method="post" action="{% url 'loans:delete_notification' notification.pk %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger" onclick="return confirm('Удалить уведомление?')">
+                                    <i class="fas fa-trash me-2"></i>Удалить
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

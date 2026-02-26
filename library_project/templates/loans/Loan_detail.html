@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Детали выдачи #{{ loan.id }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-card {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        display: inline-block;
+    }
+    .status-active {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+    }
+    .status-returned {
+        background: linear-gradient(135deg, #6c757d, #5a6268);
+        color: white;
+    }
+    .status-overdue {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        color: white;
+    }
+    .info-row {
+        padding: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .info-row:last-child {
+        border-bottom: none;
+    }
+    .info-label {
+        font-weight: 600;
+        color: #2c3e50;
+        width: 150px;
+        display: inline-block;
+    }
+    .info-value {
+        color: #495057;
+    }
+    .book-cover {
+        width: 100%;
+        max-width: 200px;
+        height: auto;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .action-button {
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+    .action-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Хлебные крошки -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'loans:loan_list' %}">Выдачи</a></li>
+            <li class="breadcrumb-item active">Выдача #{{ loan.id }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <!-- Карточка книги -->
+            <div class="detail-card">
+                <h4 class="mb-3">Книга</h4>
+                
+                {% if loan.copy.book.cover_image %}
+                    <img src="{{ loan.copy.book.cover_image.url }}" class="book-cover mb-3" alt="{{ loan.copy.book.title }}">
+                {% else %}
+                    <div class="bg-light d-flex align-items-center justify-content-center mb-3" style="height: 200px; border-radius: 10px;">
+                        <i class="fas fa-book fa-4x text-secondary"></i>
+                    </div>
+                {% endif %}
+                
+                <h5>{{ loan.copy.book.title }}</h5>
+                <p class="text-muted">{{ loan.copy.book.author }}</p>
+                
+                <hr>
+                
+                <div class="info-row">
+                    <span class="info-label">ISBN:</span>
+                    <span class="info-value">{{ loan.copy.book.isbn|default:"Не указан" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Инв. номер:</span>
+                    <span class="info-value">{{ loan.copy.inventory_number }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Штрих-код:</span>
+                    <span class="info-value">{{ loan.copy.barcode }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Местоположение:</span>
+                    <span class="info-value">{{ loan.copy.location }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8 mb-4">
+            <!-- Карточка выдачи -->
+            <div class="detail-card">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="mb-0">Информация о выдаче #{{ loan.id }}</h4>
+                    <span class="status-badge 
+                        {% if loan.status == 'active' %}status-active
+                        {% elif loan.status == 'returned' %}status-returned
+                        {% elif loan.status == 'overdue' %}status-overdue
+                        {% endif %}">
+                        {{ loan.get_status_display }}
+                    </span>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5 class="mb-3">Читатель</h5>
+                        <div class="info-row">
+                            <span class="info-label">ФИО:</span>
+                            <span class="info-value">
+                                <a href="{% url 'readers:reader_detail' loan.reader.id %}">
+                                    {{ loan.reader.get_full_name }}
+                                </a>
+                            </span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Email:</span>
+                            <span class="info-value">{{ loan.reader.email }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Телефон:</span>
+                            <span class="info-value">{{ loan.reader.phone|default:"Не указан" }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Категория:</span>
+                            <span class="info-value">{{ loan.reader.get_category_display }}</span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h5 class="mb-3">Сроки</h5>
+                        <div class="info-row">
+                            <span class="info-label">Дата выдачи:</span>
+                            <span class="info-value">{{ loan.loan_date|date:"d.m.Y" }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Срок возврата:</span>
+                            <span class="info-value {% if loan.is_overdue %}text-danger fw-bold{% endif %}">
+                                {{ loan.due_date|date:"d.m.Y" }}
+                            </span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Дата возврата:</span>
+                            <span class="info-value">
+                                {% if loan.return_date %}
+                                    {{ loan.return_date|date:"d.m.Y" }}
+                                {% else %}
+                                    <span class="text-warning">Не возвращена</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        {% if loan.is_overdue %}
+                        <div class="info-row">
+                            <span class="info-label">Просрочка:</span>
+                            <span class="info-value text-danger fw-bold">{{ loan.days_overdue }} дней</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if fine %}
+                <hr>
+                <div class="alert alert-warning">
+                    <h5 class="alert-heading">Штраф</h5>
+                    <p class="mb-0">
+                        <strong>Сумма:</strong> {{ fine.amount }} ₽<br>
+                        <strong>Оплачено:</strong> {{ fine.paid_amount }} ₽<br>
+                        <strong>Остаток:</strong> {{ fine.remaining_amount }} ₽<br>
+                        <strong>Статус:</strong> {{ fine.get_status_display }}
+                    </p>
+                </div>
+                {% endif %}
+
+                <hr>
+
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'loans:loan_list' %}" class="btn btn-secondary action-button">
+                        <i class="fas fa-arrow-left me-2"></i>Назад к списку
+                    </a>
+                    
+                    <div>
+                        {% if not loan.return_date %}
+                            <a href="{% url 'loans:loan_return' loan.id %}" class="btn btn-success action-button me-2">
+                                <i class="fas fa-undo-alt me-2"></i>Оформить возврат
+                            </a>
+                            <a href="{% url 'loans:loan_renew' loan.id %}" class="btn btn-warning action-button">
+                                <i class="fas fa-clock me-2"></i>Продлить
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Дополнительная информация -->
+            <div class="detail-card mt-4">
+                <h5 class="mb-3">Дополнительная информация</h5>
+                
+                <div class="info-row">
+                    <span class="info-label">Статус экземпляра:</span>
+                    <span class="info-value">
+                        <span class="badge {% if loan.copy.status == 'available' %}bg-success{% elif loan.copy.status == 'borrowed' %}bg-primary{% else %}bg-secondary{% endif %}">
+                            {{ loan.copy.get_status_display }}
+                        </span>
+                    </span>
+                </div>
+                
+                <div class="info-row">
+                    <span class="info-label">Состояние:</span>
+                    <span class="info-value">{{ loan.copy.get_condition_display }}</span>
+                </div>
+                
+                {% if loan.notes %}
+                <div class="info-row">
+                    <span class="info-label">Примечания:</span>
+                    <span class="info-value">{{ loan.notes }}</span>
+                </div>
+                {% endif %}
+                
+                <div class="info-row">
+                    <span class="info-label">Создано:</span>
+                    <span class="info-value">{{ loan.created_at|date:"d.m.Y H:i" }}</span>
+                </div>
+                
+                {% if loan.updated_at %}
+                <div class="info-row">
+                    <span class="info-label">Обновлено:</span>
+                    <span class="info-value">{{ loan.updated_at|date:"d.m.Y H:i" }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

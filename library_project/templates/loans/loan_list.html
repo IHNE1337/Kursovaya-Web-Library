@@ -1,0 +1,454 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Список выдач{% endblock %}
+
+{% block extra_css %}
+<style>
+    .loans-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem 0;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    }
+    .filter-section {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        border: 1px solid rgba(0,0,0,0.05);
+    }
+    .loan-card {
+        background: white;
+        border-radius: 15px;
+        padding: 1.2rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+        border: 1px solid rgba(0,0,0,0.05);
+        position: relative;
+        overflow: hidden;
+    }
+    .loan-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+    }
+    .loan-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+    }
+    .loan-card.active::before {
+        background: linear-gradient(135deg, #28a745, #20c997);
+    }
+    .loan-card.overdue::before {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+    }
+    .loan-card.returned::before {
+        background: linear-gradient(135deg, #6c757d, #5a6268);
+    }
+    .status-badge {
+        padding: 0.4rem 1rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.8rem;
+        display: inline-block;
+    }
+    .status-active {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+    }
+    .status-overdue {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        color: white;
+    }
+    .status-returned {
+        background: linear-gradient(135deg, #6c757d, #5a6268);
+        color: white;
+    }
+    .filter-badge {
+        cursor: pointer;
+        padding: 0.5rem 1.2rem;
+        border-radius: 25px;
+        background: #f8f9fa;
+        color: #2c3e50;
+        transition: all 0.3s;
+        border: 1px solid #dee2e6;
+        font-weight: 500;
+    }
+    .filter-badge:hover {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+        transform: translateY(-2px);
+    }
+    .filter-badge.active {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border-color: #667eea;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.2rem;
+        text-align: center;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        transition: transform 0.3s;
+        border: 1px solid rgba(0,0,0,0.05);
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+    }
+    .stat-icon i {
+        font-size: 1.5rem;
+        color: white;
+    }
+    .stat-number {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #2c3e50;
+        line-height: 1.2;
+    }
+    .stat-label {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .book-cover {
+        width: 60px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 8px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+    .book-cover-placeholder {
+        width: 60px;
+        height: 80px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+    }
+    .action-btn {
+        padding: 0.4rem 1rem;
+        border-radius: 8px;
+        transition: all 0.3s;
+        margin: 0 2px;
+    }
+    .action-btn:hover {
+        transform: translateY(-2px);
+    }
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        background: #f8f9fa;
+        border-radius: 15px;
+    }
+    .empty-state i {
+        font-size: 4rem;
+        color: #667eea;
+        opacity: 0.5;
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Заголовок -->
+<div class="loans-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-5 mb-2">
+                    <i class="fas fa-exchange-alt me-3"></i>Управление выдачами
+                </h1>
+                <p class="lead mb-0">Отслеживайте и управляйте выдачами книг</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{% url 'loans:loan_create' %}" class="btn btn-light btn-lg">
+                    <i class="fas fa-plus me-2"></i>Новая выдача
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <div class="stat-number">{{ active_count }}</div>
+                <div class="stat-label">Активные выдачи</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card" style="background: linear-gradient(135deg, #fff5f5, #ffe3e3);">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #dc3545, #c82333);">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-number">{{ overdue_count }}</div>
+                <div class="stat-label">Просроченные</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card" style="background: linear-gradient(135deg, #e8f5e9, #c8e6c9);">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #28a745, #20c997);">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-number">{{ returned_count|default:"0" }}</div>
+                <div class="stat-label">Возвращено</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb);">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #2196f3, #1976d2);">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="stat-number">{{ total_count|default:loans|length }}</div>
+                <div class="stat-label">Всего выдач</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Фильтры и поиск -->
+    <div class="filter-section">
+        <div class="row">
+            <div class="col-md-6">
+                <form method="get" class="d-flex">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" 
+                               class="form-control border-start-0" 
+                               name="q" 
+                               value="{{ query }}"
+                               placeholder="Поиск по читателю, книге..."
+                               style="border-left: none;">
+                        <button type="submit" class="btn btn-primary">
+                            Найти
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex gap-2 justify-content-end">
+                    <a href="?status=active" class="filter-badge {% if status == 'active' %}active{% endif %}">
+                        <i class="fas fa-play me-1"></i>Активные
+                    </a>
+                    <a href="?status=overdue" class="filter-badge {% if status == 'overdue' %}active{% endif %}">
+                        <i class="fas fa-exclamation-triangle me-1"></i>Просроченные
+                    </a>
+                    <a href="?status=returned" class="filter-badge {% if status == 'returned' %}active{% endif %}">
+                        <i class="fas fa-check me-1"></i>Возвращенные
+                    </a>
+                    <a href="{% url 'loans:loan_list' %}" class="filter-badge">
+                        <i class="fas fa-times me-1"></i>Сброс
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Список выдач -->
+    {% if loans %}
+        {% for loan in loans %}
+        <div class="loan-card 
+            {% if loan.status == 'active' %}active
+            {% elif loan.status == 'overdue' %}overdue
+            {% elif loan.status == 'returned' %}returned
+            {% endif %}">
+            <div class="row align-items-center">
+                <!-- Информация о книге и читателе -->
+                <div class="col-md-5">
+                    <div class="d-flex align-items-center">
+                        <!-- Обложка книги -->
+                        <div class="me-3">
+                            {% if loan.copy.book.cover_image %}
+                                <img src="{{ loan.copy.book.cover_image.url }}" class="book-cover" alt="{{ loan.copy.book.title }}">
+                            {% else %}
+                                <div class="book-cover-placeholder">
+                                    <i class="fas fa-book"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Детали книги -->
+                        <div>
+                            <h5 class="mb-1">
+                                <a href="{% url 'books:book_detail' loan.copy.book.id %}" class="text-decoration-none text-dark">
+                                    {{ loan.copy.book.title }}
+                                </a>
+                            </h5>
+                            <p class="mb-1 text-muted">{{ loan.copy.book.author }}</p>
+                            <small class="text-muted">
+                                <i class="fas fa-barcode me-1"></i>Инв. №: {{ loan.copy.inventory_number }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Информация о читателе -->
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-user-circle fa-2x text-primary me-2"></i>
+                        <div>
+                            <strong>
+                                <a href="{% url 'readers:reader_detail' loan.reader.id %}" class="text-decoration-none text-dark">
+                                    {{ loan.reader.get_full_name }}
+                                </a>
+                            </strong>
+                            <br>
+                            <small class="text-muted">
+                                <i class="fas fa-envelope me-1"></i>{{ loan.reader.email }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Даты -->
+                <div class="col-md-2">
+                    <div class="text-center">
+                        <small class="text-muted">Выдана</small>
+                        <div><strong>{{ loan.loan_date|date:"d.m.Y" }}</strong></div>
+                        <small class="text-muted">до</small>
+                        <div class="{% if loan.is_overdue %}text-danger fw-bold{% endif %}">
+                            {{ loan.due_date|date:"d.m.Y" }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Статус и действия -->
+                <div class="col-md-2">
+                    <div class="text-end">
+                        <!-- Статус -->
+                        <span class="status-badge 
+                            {% if loan.status == 'active' %}status-active
+                            {% elif loan.status == 'overdue' %}status-overdue
+                            {% elif loan.status == 'returned' %}status-returned
+                            {% endif %} mb-2">
+                            {{ loan.get_status_display }}
+                        </span>
+                        
+                        <!-- Количество дней просрочки -->
+                        {% if loan.is_overdue %}
+                        <div class="text-danger small mb-2">
+                            <i class="fas fa-exclamation-circle me-1"></i>
+                            Просрочка {{ loan.days_overdue }} дн.
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Кнопки действий -->
+                        <div class="mt-2">
+                            <a href="{% url 'loans:loan_detail' loan.id %}" class="btn btn-sm btn-outline-primary action-btn" title="Детали">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            
+                            {% if not loan.return_date %}
+                                <a href="{% url 'loans:loan_return' loan.id %}" class="btn btn-sm btn-outline-success action-btn" title="Возврат">
+                                    <i class="fas fa-undo-alt"></i>
+                                </a>
+                                <a href="{% url 'loans:loan_renew' loan.id %}" class="btn btn-sm btn-outline-warning action-btn" title="Продлить">
+                                    <i class="fas fa-clock"></i>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Дополнительная информация -->
+            <div class="row mt-2">
+                <div class="col-12">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        {% if loan.return_date %}
+                            Возвращена: {{ loan.return_date|date:"d.m.Y" }}
+                        {% elif loan.due_date < now %}
+                            <span class="text-danger">Требуется немедленный возврат</span>
+                        {% else %}
+                            Осталось дней: {{ loan.due_date|timeuntil }}
+                        {% endif %}
+                        
+                        {% if loan.fine and loan.fine.status == 'unpaid' %}
+                            <span class="ms-3 text-warning">
+                                <i class="fas fa-ruble-sign me-1"></i>
+                                Штраф: {{ loan.fine.remaining_amount }} ₽
+                            </span>
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-exchange-alt"></i>
+            <h4>Нет выдач</h4>
+            <p class="text-muted">Пока нет ни одной выдачи книг.</p>
+            <a href="{% url 'loans:loan_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Создать первую выдачу
+            </a>
+        </div>
+    {% endif %}
+
+    <!-- Пагинация -->
+    {% if loans.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if loans.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ loans.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status %}&status={{ status }}{% endif %}">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+
+            {% for i in loans.paginator.page_range %}
+                {% if loans.number == i %}
+                <li class="page-item active">
+                    <span class="page-link">{{ i }}</span>
+                </li>
+                {% elif i > loans.number|add:'-3' and i < loans.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ i }}{% if query %}&q={{ query }}{% endif %}{% if status %}&status={{ status }}{% endif %}">{{ i }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if loans.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ loans.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status %}&status={{ status }}{% endif %}">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

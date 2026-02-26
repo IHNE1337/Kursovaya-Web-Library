@@ -1,0 +1,496 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Главная - Библиотечная система{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        transition: transform 0.3s;
+        border: none;
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    .stat-icon {
+        font-size: 3rem;
+        opacity: 0.3;
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+    .debtor-item {
+        border-left: 4px solid #dc3545;
+        padding: 10px;
+        margin-bottom: 10px;
+        background: #f8f9fa;
+        border-radius: 0 8px 8px 0;
+    }
+    .genre-badge {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        margin: 3px;
+        display: inline-block;
+    }
+    .genre-progress-bar {
+        height: 100%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 5px;
+        transition: width 1s ease-in-out;
+    }
+    .progress {
+        background-color: #e9ecef;
+        border-radius: 5px;
+        overflow: hidden;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Приветствие -->
+<div class="jumbotron bg-light p-5 rounded-3 mb-4">
+    <div class="container">
+        <h1 class="display-4">
+            <i class="fas fa-book-open me-3 text-primary"></i>
+            Добро пожаловать в библиотеку!
+        </h1>
+        <p class="lead">Автоматизированная информационная система управления библиотечным фондом</p>
+        <hr class="my-4">
+        <p>Сегодня: {% now "d E Y" %}</p>
+    </div>
+</div>
+
+<!-- Основные показатели -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-primary text-white">
+            <div class="card-body">
+                <div class="stat-icon">
+                    <i class="fas fa-book"></i>
+                </div>
+                <h6 class="card-title">Книг в фонде</h6>
+                <h2 class="mb-0">{{ total_books|default:"0" }}</h2>
+                <small>Всего экземпляров: {{ total_copies|default:"0" }}</small>
+                <div class="mt-2">
+                    <span class="badge bg-light text-dark">Доступно: {{ available_copies|default:"0" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-success text-white">
+            <div class="card-body">
+                <div class="stat-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <h6 class="card-title">Активных читателей</h6>
+                <h2 class="mb-0">{{ total_readers|default:"0" }}</h2>
+                <small>Зарегистрировано в системе</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-info text-white">
+            <div class="card-body">
+                <div class="stat-icon">
+                    <i class="fas fa-exchange-alt"></i>
+                </div>
+                <h6 class="card-title">Активных выдач</h6>
+                <h2 class="mb-0">{{ active_loans|default:"0" }}</h2>
+                <small>Книг на руках</small>
+                {% if overdue_loans %}
+                <div class="mt-2">
+                    <span class="badge bg-warning text-dark">Просрочено: {{ overdue_loans }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-warning text-white">
+            <div class="card-body">
+                <div class="stat-icon">
+                    <i class="fas fa-ruble-sign"></i>
+                </div>
+                <h6 class="card-title">Штрафы</h6>
+                <h2 class="mb-0">{{ total_fines|default:"0" }} ₽</h2>
+                <small>Оплачено: {{ paid_fines|default:"0" }} ₽</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика за сегодня и график -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-calendar-day me-2"></i>
+                Статистика за сегодня
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="p-3">
+                            <h3 class="text-primary">{{ today_loans|default:"0" }}</h3>
+                            <p class="text-muted mb-0">Выдано книг</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3">
+                            <h3 class="text-success">{{ today_returns|default:"0" }}</h3>
+                            <p class="text-muted mb-0">Возвращено книг</p>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="p-2">
+                            <small class="text-muted">За неделю</small>
+                            <h4>{{ week_loans|default:"0" }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2">
+                            <small class="text-muted">За неделю</small>
+                            <h4>{{ week_returns|default:"0" }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-line me-2"></i>
+                Активность за неделю
+            </div>
+            <div class="card-body">
+                <canvas id="activityChart"
+                        data-days='{{ days|safe }}'
+                        data-loans='{{ loans_data|safe }}'
+                        data-returns='{{ returns_data|safe }}'
+                        style="height: 250px; width: 100%;">
+                </canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Популярные книги и активные читатели -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-star me-2 text-warning"></i>
+                Популярные книги
+            </div>
+            <div class="card-body">
+                {% if popular_books %}
+                <div class="list-group">
+                    {% for book in popular_books %}
+                    <a href="{% url 'books:book_detail' book.id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ book.title }}</strong>
+                            <br>
+                            <small class="text-muted">{{ book.author }}</small>
+                        </div>
+                        <span class="badge bg-primary rounded-pill">{{ book.loan_count|default:"0" }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">Нет данных о выдачах</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+   <!-- Популярные книги и активные читатели -->
+<div class="row mb-4">
+    <!-- Популярные книги -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-star me-2 text-warning"></i>
+                Популярные книги
+            </div>
+            <div class="card-body">
+                {% if popular_books %}
+                <div class="list-group">
+                    {% for book in popular_books %}
+                    <a href="{% url 'books:book_detail' book.id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ book.title }}</strong>
+                            <br>
+                            <small class="text-muted">{{ book.author }}</small>
+                        </div>
+                        <span class="badge bg-primary rounded-pill">{{ book.loan_count|default:"0" }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">Нет данных о выдачах</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Активные читатели -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-user-graduate me-2 text-success"></i>
+                Активные читатели
+            </div>
+            <div class="card-body">
+                {% if active_readers %}
+                <div class="list-group">
+                    {% for reader in active_readers %}
+                    <a href="{% url 'readers:reader_detail' reader.id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ reader.get_full_name }}</strong>
+                            <br>
+                            <small class="text-muted">{{ reader.email }}</small>
+                        </div>
+                        <span class="badge bg-success rounded-pill">{{ reader.loan_count|default:"0" }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">Нет активных читателей</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Должники и жанры -->
+<div class="row mb-4">
+    <!-- Должники -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-exclamation-triangle me-2 text-danger"></i>
+                Должники
+            </div>
+            <div class="card-body">
+                {% if debtors %}
+                {% for reader in debtors %}
+                <div class="debtor-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ reader.get_full_name }}</strong>
+                            <br>
+                            <small class="text-muted">Просрочек: {{ reader.overdue_count|default:"0" }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-danger">{{ reader.total_debt|default:"0" }} ₽</span>
+                            <br>
+                            <small class="text-muted">долг</small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted text-center">Должников нет</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Популярные жанры -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-tags me-2"></i>
+                Популярные жанры
+            </div>
+            <div class="card-body">
+                {% if genres_stats %}
+                <div class="text-center mb-3">
+                    {% for genre in genres_stats %}
+                    <span class="genre-badge">
+                        {{ genre.genre }} <span class="badge bg-light text-dark">{{ genre.count }}</span>
+                    </span>
+                    {% endfor %}
+                </div>
+                
+                <!-- Прогресс-бары для каждого жанра -->
+                {% for genre in genres_stats %}
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between small">
+                        <span>{{ genre.genre }}</span>
+                        <span>{{ genre.count }} кн.</span>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="genre-progress-bar" 
+                             data-width="{% widthratio genre.count total_books|default:1 100 %}"
+                             style="width: 0%;">
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% else %}
+                <p class="text-muted text-center">Нет данных о жанрах</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Должники и жанры -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-exclamation-triangle me-2 text-danger"></i>
+                Должники
+            </div>
+            <div class="card-body">
+                {% if debtors %}
+                {% for reader in debtors %}
+                <div class="debtor-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ reader.get_full_name }}</strong>
+                            <br>
+                            <small class="text-muted">Просрочек: {{ reader.overdue_count|default:"0" }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-danger">{{ reader.total_debt|default:"0" }} ₽</span>
+                            <br>
+                            <small class="text-muted">долг</small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted text-center">Должников нет</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Популярные жанры -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-tags me-2"></i>
+                Популярные жанры
+            </div>
+            <div class="card-body">
+                {% if genres_stats %}
+                <div class="text-center mb-3">
+                    {% for genre in genres_stats %}
+                    <span class="genre-badge">
+                        {{ genre.genre }} <span class="badge bg-light text-dark">{{ genre.count }}</span>
+                    </span>
+                    {% endfor %}
+                </div>
+                
+                <!-- Прогресс-бары для каждого жанра -->
+                {% for genre in genres_stats %}
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between small">
+                        <span>{{ genre.genre }}</span>
+                        <span>{{ genre.count }} кн.</span>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="genre-progress-bar" 
+                             data-width="{% widthratio genre.count total_books|default:1 100 %}"
+                             style="width: 0%;">
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% else %}
+                <p class="text-muted text-center">Нет данных о жанрах</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Последние выдачи -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="fas fa-history me-2"></i>
+        Последние выдачи
+    </div>
+    <div class="card-body">
+        {% if recent_loans %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Читатель</th>
+                        <th>Книга</th>
+                        <th>Дата выдачи</th>
+                        <th>Срок возврата</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loan in recent_loans %}
+                    <tr>
+                        <td>{{ loan.reader.get_full_name }}</td>
+                        <td>{{ loan.copy.book.title }}</td>
+                        <td>{{ loan.loan_date|date:"d.m.Y" }}</td>
+                        <td>{{ loan.due_date|date:"d.m.Y" }}</td>
+                        <td>
+                            {% if loan.return_date %}
+                                <span class="badge bg-success">Возвращена</span>
+                            {% elif loan.due_date < now %}
+                                <span class="badge bg-danger">Просрочена</span>
+                            {% else %}
+                                <span class="badge bg-primary">Активна</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-center">Нет выдач</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+
+<script>
+// Анимация для прогресс-баров жанров
+document.addEventListener('DOMContentLoaded', function() {
+    // Устанавливаем ширину для прогресс-баров жанров
+    document.querySelectorAll('.genre-progress-bar').forEach(function(bar) {
+        var width = bar.getAttribute('data-width');
+        if (width) {
+            // Небольшая задержка для плавной анимации
+            setTimeout(function() {
+                bar.style.width = width + '%';
+            }, 200);
+        }
+    });
+});
+</script>
+{% endblock %}

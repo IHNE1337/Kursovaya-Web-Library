@@ -1,0 +1,365 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Каталог книг{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Заголовок и кнопка добавления -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>
+            <i class="fas fa-book me-3 text-primary"></i>
+            Каталог книг
+        </h1>
+        {% if user.is_staff %}
+        <a href="{% url 'books:book_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>Добавить книгу
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Поиск и фильтры -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label for="q" class="form-label">
+                        <i class="fas fa-search me-2"></i>Поиск
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" class="form-control" id="q" name="q" 
+                               value="{{ query }}" placeholder="Название, автор, ISBN...">
+                    </div>
+                </div>
+                
+                <div class="col-md-2">
+                    <label for="genre" class="form-label">
+                        <i class="fas fa-filter me-2"></i>Жанр
+                    </label>
+                    <select name="genre" id="genre" class="form-select">
+                        <option value="">Все жанры</option>
+                        {% for genre in genres %}
+                        <option value="{{ genre }}" {% if current_genre == genre %}selected{% endif %}>
+                            {{ genre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-2">
+                    <label for="author" class="form-label">
+                        <i class="fas fa-user me-2"></i>Автор
+                    </label>
+                    <select name="author" id="author" class="form-select">
+                        <option value="">Все авторы</option>
+                        {% for author in authors %}
+                        <option value="{{ author }}" {% if current_author == author %}selected{% endif %}>
+                            {{ author }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-2">
+                    <label for="availability" class="form-label">
+                        <i class="fas fa-check-circle me-2"></i>Наличие
+                    </label>
+                    <select name="availability" id="availability" class="form-select">
+                        <option value="">Все книги</option>
+                        <option value="available" {% if availability == 'available' %}selected{% endif %}>
+                            В наличии
+                        </option>
+                        <option value="unavailable" {% if availability == 'unavailable' %}selected{% endif %}>
+                            Нет в наличии
+                        </option>
+                    </select>
+                </div>
+                
+                <div class="col-md-2">
+                    <label for="sort" class="form-label">
+                        <i class="fas fa-sort me-2"></i>Сортировка
+                    </label>
+                    <select name="sort" id="sort" class="form-select">
+                        <option value="title" {% if sort == 'title' %}selected{% endif %}>По названию</option>
+                        <option value="author" {% if sort == 'author' %}selected{% endif %}>По автору</option>
+                        <option value="year" {% if sort == 'year' %}selected{% endif %}>По году</option>
+                        <option value="rating" {% if sort == 'rating' %}selected{% endif %}>По рейтингу</option>
+                        <option value="popular" {% if sort == 'popular' %}selected{% endif %}>Популярные</option>
+                        <option value="new" {% if sort == 'new' %}selected{% endif %}>Новые</option>
+                    </select>
+                </div>
+                
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search me-2"></i>Применить фильтры
+                    </button>
+                    <a href="{% url 'books:book_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-undo me-2"></i>Сбросить
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Всего книг</h6>
+                            <h2 class="mb-0">{{ paginator.count }}</h2>
+                        </div>
+                        <i class="fas fa-book fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">В наличии</h6>
+                            <h2 class="mb-0">{{ books|length }}</h2>
+                        </div>
+                        <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Жанров</h6>
+                            <h2 class="mb-0">{{ genres|length }}</h2>
+                        </div>
+                        <i class="fas fa-tags fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Авторов</h6>
+                            <h2 class="mb-0">{{ authors|length }}</h2>
+                        </div>
+                        <i class="fas fa-users fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Сетка книг -->
+    <div class="row">
+        {% for book in books %}
+        <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 shadow-sm hover-card">
+                <!-- Обложка книги -->
+                <div class="position-relative">
+                    {% if book.cover_image %}
+                        <img src="{{ book.cover_image.url }}" class="card-img-top" alt="{{ book.title }}" 
+                             style="height: 250px; object-fit: cover; border-radius: 5px 5px 0 0;">
+                    {% else %}
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" 
+                             style="height: 250px; border-radius: 5px 5px 0 0;">
+                            <i class="fas fa-book fa-5x text-secondary opacity-50"></i>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Бейдж наличия -->
+                    {% if book.available_copies > 0 %}
+                        <span class="position-absolute top-0 end-0 badge bg-success m-2">
+                            <i class="fas fa-check-circle me-1"></i>В наличии
+                        </span>
+                    {% else %}
+                        <span class="position-absolute top-0 end-0 badge bg-danger m-2">
+                            <i class="fas fa-times-circle me-1"></i>Нет в наличии
+                        </span>
+                    {% endif %}
+                </div>
+                
+                <!-- Информация о книге -->
+                <div class="card-body">
+                    <h5 class="card-title text-truncate" title="{{ book.title }}">
+                        {{ book.title }}
+                    </h5>
+                    <p class="card-text text-muted small mb-2">
+                        <i class="fas fa-user me-1"></i>{{ book.author }}
+                    </p>
+                    
+                    <!-- Рейтинг -->
+                    <div class="mb-2">
+                        {% if book.avg_rating %}
+                            {% for i in "12345"|make_list %}
+                                {% if forloop.counter <= book.avg_rating %}
+                                    <i class="fas fa-star text-warning"></i>
+                                {% elif forloop.counter <= book.avg_rating|add:"0.5" %}
+                                    <i class="fas fa-star-half-alt text-warning"></i>
+                                {% else %}
+                                    <i class="far fa-star text-warning"></i>
+                                {% endif %}
+                            {% endfor %}
+                            <span class="ms-1 small text-muted">({{ book.review_count }})</span>
+                        {% else %}
+                            <span class="small text-muted">
+                                <i class="far fa-star me-1"></i>Нет оценок
+                            </span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Дополнительная информация -->
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small text-muted">
+                            <i class="fas fa-calendar me-1"></i>{{ book.publication_year|default:"Год не указан" }}
+                        </span>
+                        <span class="small text-muted">
+                            <i class="fas fa-copy me-1"></i>{{ book.available_copies }} / {{ book.total_copies }}
+                        </span>
+                    </div>
+                    
+                    <!-- Жанры (если есть) -->
+                    {% if book.genre %}
+                    <div class="mb-2">
+                        <span class="badge bg-light text-dark">
+                            <i class="fas fa-tag me-1"></i>{{ book.genre }}
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Кнопка действия -->
+                <div class="card-footer bg-transparent border-0 pb-3">
+                    <a href="{% url 'books:book_detail' book.id %}" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-info-circle me-2"></i>Подробнее
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center py-5">
+                <i class="fas fa-info-circle fa-3x mb-3"></i>
+                <h4>Книги не найдены</h4>
+                <p class="mb-3">Попробуйте изменить параметры поиска или добавить новые книги.</p>
+                {% if user.is_staff %}
+                <a href="{% url 'books:book_create' %}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Добавить первую книгу
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Пагинация -->
+    {% if books.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if books.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}page=1">
+                    <i class="fas fa-angle-double-left"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}page={{ books.previous_page_number }}">
+                    <i class="fas fa-angle-left"></i>
+                </a>
+            </li>
+            {% endif %}
+
+            {% for i in books.paginator.page_range %}
+                {% if books.number == i %}
+                <li class="page-item active">
+                    <span class="page-link">{{ i }}</span>
+                </li>
+                {% elif i > books.number|add:'-3' and i < books.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}page={{ i }}">{{ i }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if books.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}page={{ books.next_page_number }}">
+                    <i class="fas fa-angle-right"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}page={{ books.paginator.num_pages }}">
+                    <i class="fas fa-angle-double-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<!-- Дополнительные стили -->
+<style>
+    .hover-card {
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .hover-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;
+    }
+    .opacity-50 {
+        opacity: 0.5;
+    }
+    .card-img-top {
+        border-bottom: 1px solid rgba(0,0,0,0.1);
+    }
+    .badge {
+        font-weight: 500;
+        padding: 0.5em 0.8em;
+    }
+    .pagination .page-link {
+        border: none;
+        margin: 0 3px;
+        border-radius: 8px;
+        color: #2c3e50;
+        transition: all 0.3s;
+    }
+    .pagination .page-link:hover {
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        transform: translateY(-2px);
+    }
+    .pagination .page-item.active .page-link {
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        border: none;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Автоматическое скрытие сообщений через 5 секунд
+    setTimeout(function() {
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            alert.style.transition = 'opacity 0.5s';
+            alert.style.opacity = '0';
+            setTimeout(function() {
+                alert.remove();
+            }, 500);
+        });
+    }, 5000);
+});
+</script>
+{% endblock %}
