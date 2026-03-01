@@ -9,6 +9,46 @@ from .models import Loan, Fine, Notification
 from books.models import Book, BookCopy
 from readers.models import Reader
 
+def find_reader(request):
+    """Поиск читателя для выдачи"""
+    query = request.GET.get('q', '')
+    readers = []
+    
+    if query:
+        readers = Reader.objects.filter(
+            Q(last_name__icontains=query) |
+            Q(first_name__icontains=query) |
+            Q(email__icontains=query) |
+            Q(library_card__card_number__icontains=query)
+        ).filter(is_active=True).select_related('library_card')[:10]
+    
+    return render(request, 'loans/find_reader.html', {'readers': readers})
+
+def find_book(request):
+    """Поиск книги для выдачи"""
+    query = request.GET.get('q', '')
+    books = []
+    
+    if query:
+        books = Book.objects.filter(
+            Q(title__icontains=query) |
+            Q(author__icontains=query) |
+            Q(isbn__icontains=query)
+        ).annotate(
+            available_copies_count=Count('bookcopy', filter=Q(bookcopy__status='available'))
+        )[:10]
+    
+    return render(request, 'loans/find_book.html', {'books': books})
+
+def available_copies(request, book_pk):
+    """Доступные экземпляры книги"""
+    book = get_object_or_404(Book, pk=book_pk)
+    available = book.bookcopy_set.filter(status='available')
+    
+    return render(request, 'loans/available_copies.html', {
+        'book': book,
+        'copies': available,
+    })
 # ============== ФУНКЦИИ ДЛЯ АДМИНА ==============
 
 @admin_required

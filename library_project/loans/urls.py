@@ -10,6 +10,11 @@ urlpatterns = [
     path('notifications/<int:pk>/', views.notification_detail, name='notification_detail'),
     path('notifications/mark-all-read/', views.mark_all_notifications_read, name='mark_all_notifications_read'),
     
+    # ВСПОМОГАТЕЛЬНЫЕ МАРШРУТЫ ДЛЯ ПОИСКА (ДОБАВЬТЕ ЭТИ СТРОКИ)
+    path('find-reader/', views.find_reader, name='find_reader'),
+    path('find-book/', views.find_book, name='find_book'),
+    path('book/<int:book_pk>/copies/', views.available_copies, name='available_copies'),
+    
     # Маршруты для админа
     path('', views.loan_list, name='loan_list'),
     path('<int:pk>/', views.loan_detail, name='loan_detail'),
