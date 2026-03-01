@@ -18,57 +18,78 @@
     {% block extra_css %}{% endblock %}
     
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f8f9fa;
+        /* Базовые стили */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            height: auto;
             min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+        }
+        
+        body {
             display: flex;
             flex-direction: column;
+            min-height: 100vh;
+            height: auto;
         }
+        
+        main {
+            flex: 1 1 auto;
+            width: 100%;
+            min-height: 70vh;
+            height: auto;
+            padding: 20px 0;
+            overflow: visible;
+        }
+        
         .navbar-brand {
             font-weight: 700;
             font-size: 1.5rem;
             letter-spacing: 0.5px;
         }
+        
         .nav-link {
             font-weight: 500;
             transition: all 0.3s;
         }
+        
         .nav-link:hover {
             transform: translateY(-2px);
         }
+        
         .dropdown-menu {
             border: none;
             box-shadow: 0 10px 30px rgba(0,0,0,0.1);
             border-radius: 10px;
         }
+        
         .dropdown-item {
             padding: 0.7rem 1.5rem;
             font-weight: 500;
             transition: all 0.3s;
         }
+        
         .dropdown-item:hover {
             background: linear-gradient(135deg, #667eea, #764ba2);
             color: white !important;
             transform: translateX(5px);
         }
+        
         .dropdown-item.text-danger:hover {
             background: linear-gradient(135deg, #dc3545, #c82333);
             color: white !important;
         }
-        .badge-notification {
-            font-size: 0.7rem;
-            padding: 0.25rem 0.4rem;
-        }
-        footer {
-            margin-top: auto;
-            background: linear-gradient(135deg, #2c3e50, #3498db);
-            color: white;
-            padding: 1.5rem 0;
-        }
-        .content-wrapper {
-            flex: 1;
-        }
+        
         .unread-badge {
             position: absolute;
             top: -5px;
@@ -76,10 +97,54 @@
             font-size: 0.6rem;
             padding: 0.2rem 0.4rem;
         }
+        
         .alert {
             border-radius: 10px;
             border: none;
             box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        footer {
+            flex-shrink: 0;
+            width: 100%;
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 1.5rem 0;
+            margin-top: auto;
+            clear: both;
+            position: relative;
+        }
+        
+        footer a {
+            color: white;
+            text-decoration: none;
+            transition: opacity 0.3s;
+        }
+        
+        footer a:hover {
+            opacity: 0.8;
+            text-decoration: underline;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+        
+        /* Очистка float */
+        .clearfix::after,
+        .row::after {
+            content: "";
+            display: table;
+            clear: both;
+        }
+        
+        /* Принудительное включение прокрутки */
+        html, body {
+            overflow-y: auto !important;
+            height: auto !important;
         }
     </style>
 </head>
@@ -241,11 +306,13 @@
     {% endif %}
 
     <!-- Основной контент -->
-    <div class="content-wrapper">
-        {% block content %}
-        {% endblock %}
-    </div>
-
+    <main>
+        <div class="container">
+            {% block content %}
+            {% endblock %}
+        </div>
+    </main>
+    
     <!-- Футер -->
     <footer>
         <div class="container">
@@ -256,9 +323,7 @@
                     </p>
                 </div>
                 <div class="col-md-6 text-md-end">
-                    <p class="mb-0">
-                        <i class="fas fa-code-branch me-2"></i>Курсовой проект
-                    </p>
+                    <p class="mb-0">Курсовой проект</p>
                 </div>
             </div>
         </div>
@@ -295,6 +360,25 @@
                 }
             });
         }
+        
+        // Принудительное включение прокрутки
+        (function() {
+            document.body.style.overflowY = 'auto';
+            document.documentElement.style.overflowY = 'auto';
+            document.body.style.height = 'auto';
+            document.documentElement.style.height = 'auto';
+            
+            // Корректировка высоты main
+            window.addEventListener('load', function() {
+                var main = document.querySelector('main');
+                var contentHeight = document.body.scrollHeight;
+                var windowHeight = window.innerHeight;
+                
+                if (contentHeight <= windowHeight) {
+                    main.style.minHeight = (windowHeight - 200) + 'px';
+                }
+            });
+        })();
     </script>
     
     {% block extra_js %}{% endblock %}

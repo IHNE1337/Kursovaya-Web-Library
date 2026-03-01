@@ -33,9 +33,11 @@
         border-radius: 15px;
         padding: 1.5rem;
         box-shadow: 0 5px 20px rgba(0,0,0,0.05);
-        height: 100%;
+        /* height: 100%;  - Убрано для правильного отображения */
         transition: transform 0.3s, box-shadow 0.3s;
         border: 1px solid rgba(0,0,0,0.05);
+        margin-bottom: 1.5rem;
+        overflow: visible;
     }
     .info-card:hover {
         transform: translateY(-5px);
@@ -126,13 +128,21 @@
         color: #667eea;
         margin-right: 0.5rem;
     }
+    
+    /* Дополнительные стили для обеспечения прокрутки */
+    .row {
+        overflow: visible;
+    }
+    
+    .col-md-4, .col-md-8 {
+        overflow: visible;
+    }
+    
+    .container {
+        overflow: visible;
+    }
 </style>
 {% endblock %}
-
-{% extends 'base.html' %}
-{% load static %}
-
-{% block title %}{{ reader.get_full_name }} - Читатель{% endblock %}
 
 {% block content %}
 <div class="container mt-4">
@@ -145,29 +155,106 @@
         </ol>
     </nav>
 
+    <!-- Шапка профиля -->
+    <div class="reader-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-3 text-center">
+                    <div class="reader-avatar">
+                        <i class="fas fa-user-graduate"></i>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h1 class="display-5 mb-2">{{ reader.get_full_name }}</h1>
+                    <p class="lead mb-0">
+                        <i class="fas fa-envelope me-2"></i>{{ reader.email }}
+                    </p>
+                    <p class="mb-0">
+                        <i class="fas fa-phone me-2"></i>{{ reader.phone|default:"Телефон не указан" }}
+                    </p>
+                    <div class="mt-3">
+                        <span class="badge bg-light text-dark me-2">
+                            <i class="fas fa-tag me-1"></i>{{ reader.get_category_display }}
+                        </span>
+                        <span class="badge bg-light text-dark">
+                            <i class="fas fa-calendar me-1"></i>{{ reader.registration_date|date:"d.m.Y" }}
+                        </span>
+                    </div>
+                </div>
+                <div class="col-md-3 text-end">
+                    {% if user.is_staff %}
+                    <a href="{% url 'readers:reader_edit' reader.id %}" class="btn btn-light me-2">
+                        <i class="fas fa-edit me-2"></i>Редактировать
+                    </a>
+                    {% endif %}
+                    <a href="javascript:history.back()" class="btn btn-outline-light">
+                        <i class="fas fa-arrow-left me-2"></i>Назад
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row">
-        <!-- Левая колонка: информация о читателе -->
+        <!-- Левая колонка: информация о читателе и читательский билет -->
         <div class="col-md-4">
-            <!-- Карточка читателя -->
-            <div class="card mb-4">
-                <div class="card-header bg-primary text-white">
+            <!-- Основная информация -->
+            <div class="info-card mb-4">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="info-icon">
+                        <i class="fas fa-id-card"></i>
+                    </div>
                     <h5 class="mb-0">Информация о читателе</h5>
                 </div>
-                <div class="card-body">
-                    <p><strong>ФИО:</strong> {{ reader.get_full_name }}</p>
-                    <p><strong>Email:</strong> {{ reader.email }}</p>
-                    <p><strong>Телефон:</strong> {{ reader.phone|default:"Не указан" }}</p>
-                    <p>
-                        <strong>Категория:</strong> 
-                        <span class="badge bg-info">{{ reader.get_category_display }}</span>
+                
+                <div class="mb-3">
+                    <label class="text-muted small mb-1">Полное имя</label>
+                    <p class="mb-2 fw-bold">{{ reader.get_full_name }}</p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small mb-1">Email</label>
+                    <p class="mb-2">
+                        <a href="mailto:{{ reader.email }}" class="text-decoration-none">
+                            <i class="fas fa-envelope me-2 text-primary"></i>{{ reader.email }}
+                        </a>
                     </p>
-                    <p><strong>Дата регистрации:</strong> {{ reader.registration_date|date:"d.m.Y" }}</p>
-                    <p>
-                        <strong>Статус:</strong>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small mb-1">Телефон</label>
+                    <p class="mb-2">
+                        <i class="fas fa-phone me-2 text-success"></i>{{ reader.phone|default:"Не указан" }}
+                    </p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small mb-1">Категория</label>
+                    <p class="mb-2">
+                        <span class="badge bg-info text-white">
+                            <i class="fas fa-tag me-1"></i>{{ reader.get_category_display }}
+                        </span>
+                    </p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small mb-1">Дата регистрации</label>
+                    <p class="mb-2">
+                        <i class="fas fa-calendar-alt me-2 text-warning"></i>{{ reader.registration_date|date:"d.m.Y" }}
+                    </p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small mb-1">Статус</label>
+                    <p class="mb-2">
                         {% if reader.is_active %}
-                            <span class="badge bg-success">Активен</span>
+                            <span class="badge bg-success">
+                                <i class="fas fa-check-circle me-1"></i>Активен
+                            </span>
                         {% else %}
-                            <span class="badge bg-secondary">Неактивен</span>
+                            <span class="badge bg-secondary">
+                                <i class="fas fa-times-circle me-1"></i>Неактивен
+                            </span>
                         {% endif %}
                     </p>
                 </div>
@@ -175,38 +262,87 @@
 
             <!-- Читательский билет -->
             {% if has_library_card %}
-            <div class="card mb-4">
-                <div class="card-header bg-success text-white">
+            <div class="info-card mb-4">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="info-icon" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                        <i class="fas fa-id-card"></i>
+                    </div>
                     <h5 class="mb-0">Читательский билет</h5>
                 </div>
-                <div class="card-body">
-                    <p><strong>Номер билета:</strong> {{ reader.library_card.card_number }}</p>
-                    <p><strong>Дата выдачи:</strong> {{ reader.library_card.issue_date|date:"d.m.Y" }}</p>
-                    <p><strong>Срок действия:</strong> {{ reader.library_card.expiry_date|date:"d.m.Y" }}</p>
-                    <p>
-                        <strong>Статус:</strong>
-                        {% if reader.library_card.status == 'active' %}
-                            <span class="badge bg-success">Активен</span>
-                        {% elif reader.library_card.status == 'blocked' %}
-                            <span class="badge bg-danger">Заблокирован</span>
+                
+                <div class="mb-3">
+                    <label class="text-muted small mb-1">Номер билета</label>
+                    <p class="mb-2 fw-bold">{{ reader.library_card.card_number }}</p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small mb-1">Дата выдачи</label>
+                    <p class="mb-2">{{ reader.library_card.issue_date|date:"d.m.Y" }}</p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small mb-1">Срок действия</label>
+                    <p class="mb-2">
+                        {{ reader.library_card.expiry_date|date:"d.m.Y" }}
+                        {% if reader.library_card.is_valid %}
+                            <span class="badge bg-success ms-2">Действителен</span>
                         {% else %}
-                            <span class="badge bg-warning">Просрочен</span>
+                            <span class="badge bg-danger ms-2">Истек</span>
                         {% endif %}
                     </p>
-                    
-                    {% if user.is_staff %}
-                    <div class="mt-3">
-                        {% if reader.library_card.status == 'active' %}
-                        <a href="{% url 'readers:block_library_card' reader.id %}" class="btn btn-warning btn-sm">
-                            Заблокировать билет
-                        </a>
-                        {% else %}
-                        <a href="{% url 'readers:unblock_library_card' reader.id %}" class="btn btn-success btn-sm">
-                            Разблокировать билет
-                        </a>
-                        {% endif %}
-                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small mb-1">Статус билета</label>
+                    <p class="mb-2">
+                        <span class="badge {% if reader.library_card.status == 'active' %}bg-success{% elif reader.library_card.status == 'blocked' %}bg-danger{% else %}bg-warning{% endif %}">
+                            {{ reader.library_card.get_status_display }}
+                        </span>
+                    </p>
+                </div>
+                
+                {% if user.is_staff %}
+                <div class="d-grid gap-2 mt-3">
+                    {% if reader.library_card.status == 'active' %}
+                    <a href="{% url 'readers:block_library_card' reader.id %}" class="btn btn-warning btn-sm">
+                        <i class="fas fa-ban me-2"></i>Заблокировать билет
+                    </a>
+                    {% else %}
+                    <a href="{% url 'readers:unblock_library_card' reader.id %}" class="btn btn-success btn-sm">
+                        <i class="fas fa-check me-2"></i>Разблокировать билет
+                    </a>
                     {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Штрафы -->
+            {% if unpaid_fines %}
+            <div class="info-card mb-4 border-danger">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="info-icon" style="background: linear-gradient(135deg, #dc3545 0%, #ff6b6b 100%);">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h5 class="mb-0 text-danger">Штрафы</h5>
+                </div>
+                
+                {% for fine in unpaid_fines %}
+                <div class="fine-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted">{{ fine.loan.copy.book.title|truncatechars:30 }}</small>
+                            <br>
+                            <strong class="text-danger">{{ fine.remaining_amount }} ₽</strong>
+                            <small class="text-muted ms-2">из {{ fine.amount }} ₽</small>
+                        </div>
+                        <span class="badge bg-warning">{{ fine.get_reason_display }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <div class="mt-3 text-end">
+                    <strong class="text-danger">Итого: {{ total_debt }} ₽</strong>
                 </div>
             </div>
             {% endif %}
@@ -216,75 +352,125 @@
         <div class="col-md-8">
             <!-- Активные выдачи -->
             <div class="card mb-4">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Активные выдачи</h5>
+                <div class="card-header-custom">
+                    <span>
+                        <i class="fas fa-book-open"></i>
+                        Активные выдачи ({{ active_loans|length }})
+                    </span>
+                    {% if user.is_staff %}
+                    <a href="{% url 'loans:loan_create' %}?reader={{ reader.id }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus me-1"></i>Выдать книгу
+                    </a>
+                    {% endif %}
                 </div>
                 <div class="card-body">
                     {% if active_loans %}
                         {% for loan in active_loans %}
-                        <div class="border rounded p-3 mb-2">
-                            <div class="row">
+                        <div class="loan-item {% if loan.is_overdue %}overdue{% else %}active{% endif %}">
+                            <div class="row align-items-center">
                                 <div class="col-md-6">
-                                    <strong>{{ loan.copy.book.title }}</strong>
-                                    <br>
+                                    <h6 class="mb-1">{{ loan.copy.book.title }}</h6>
                                     <small class="text-muted">{{ loan.copy.book.author }}</small>
                                 </div>
                                 <div class="col-md-3">
                                     <small class="text-muted">Выдана:</small>
                                     <br>
-                                    {{ loan.loan_date|date:"d.m.Y" }}
+                                    <strong>{{ loan.loan_date|date:"d.m.Y" }}</strong>
                                 </div>
                                 <div class="col-md-3">
                                     <small class="text-muted">Срок:</small>
                                     <br>
-                                    <span class="{% if loan.is_overdue %}text-danger{% endif %}">
+                                    <span class="{% if loan.is_overdue %}text-danger fw-bold{% endif %}">
                                         {{ loan.due_date|date:"d.m.Y" }}
                                     </span>
+                                </div>
+                                <div class="col-md-12 mt-2">
+                                    {% if loan.is_overdue %}
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>
+                                            Просрочка {{ loan.days_overdue }} дн.
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i>
+                                            Активна
+                                        </span>
+                                    {% endif %}
+                                    <a href="{% url 'loans:loan_detail' loan.id %}" class="btn btn-sm btn-outline-primary float-end">
+                                        <i class="fas fa-eye me-1"></i>Детали
+                                    </a>
                                 </div>
                             </div>
                         </div>
                         {% endfor %}
                     {% else %}
-                        <p class="text-muted">Нет активных выдач</p>
+                        <p class="text-muted text-center mb-0">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Нет активных выдач
+                        </p>
                     {% endif %}
                 </div>
             </div>
 
             <!-- История выдач -->
-            <div class="card mb-4">
-                <div class="card-header bg-secondary text-white">
-                    <h5 class="mb-0">История выдач</h5>
+            <div class="card">
+                <div class="card-header-custom">
+                    <span>
+                        <i class="fas fa-history"></i>
+                        История выдач ({{ loan_history|length }})
+                    </span>
                 </div>
                 <div class="card-body">
                     {% if loan_history %}
-                        <div class="table-responsive">
-                            <table class="table table-sm">
-                                <thead>
-                                    <tr>
-                                        <th>Книга</th>
-                                        <th>Дата выдачи</th>
-                                        <th>Дата возврата</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for loan in loan_history %}
-                                    <tr>
-                                        <td>{{ loan.copy.book.title }}</td>
-                                        <td>{{ loan.loan_date|date:"d.m.Y" }}</td>
-                                        <td>{{ loan.return_date|date:"d.m.Y" }}</td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
+                        {% for loan in loan_history %}
+                        <div class="loan-item returned">
+                            <div class="row align-items-center">
+                                <div class="col-md-6">
+                                    <h6 class="mb-1">{{ loan.copy.book.title }}</h6>
+                                    <small class="text-muted">{{ loan.copy.book.author }}</small>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">Выдана:</small>
+                                    <br>
+                                    <strong>{{ loan.loan_date|date:"d.m.Y" }}</strong>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">Возвращена:</small>
+                                    <br>
+                                    <strong>{{ loan.return_date|date:"d.m.Y" }}</strong>
+                                </div>
+                                <div class="col-md-12 mt-2">
+                                    {% if loan.return_date > loan.due_date %}
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>
+                                            С просрочкой
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i>
+                                            Вовремя
+                                        </span>
+                                    {% endif %}
+                                    <a href="{% url 'loans:loan_detail' loan.id %}" class="btn btn-sm btn-outline-secondary float-end">
+                                        <i class="fas fa-eye me-1"></i>Детали
+                                    </a>
+                                </div>
+                            </div>
                         </div>
+                        {% endfor %}
                     {% else %}
-                        <p class="text-muted">История выдач пуста</p>
+                        <p class="text-muted text-center mb-0">
+                            <i class="fas fa-info-circle me-2"></i>
+                            История выдач пуста
+                        </p>
                     {% endif %}
                 </div>
             </div>
         </div>
-    </div> <!-- Закрытие row -->
-</div> <!-- Закрытие container -->
+    </div>
+</div>
+<!-- Дополнительный отступ для обеспечения прокрутки -->
+<div style="height: 30px; clear: both;"></div>
 {% endblock %}
 
 {% block extra_js %}
@@ -300,6 +486,18 @@ document.addEventListener('DOMContentLoaded', function() {
             this.style.transform = 'translateY(0)';
         });
     });
+    
+    // Принудительная проверка прокрутки
+    setTimeout(function() {
+        var bodyHeight = document.body.scrollHeight;
+        var windowHeight = window.innerHeight;
+        
+        if (bodyHeight <= windowHeight + 50) {
+            // Если контента мало, добавляем отступ
+            var main = document.querySelector('main');
+            main.style.minHeight = (windowHeight - 200) + 'px';
+        }
+    }, 100);
 });
 </script>
 {% endblock %}
